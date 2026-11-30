@@ -400,6 +400,7 @@ def sidebar_html(active_cat, base):
       <nav>
         <ul>
           <li><a href="{base}index.html">Home</a></li>
+          <li><a href="{base}rating.html">Rating 1800–2100</a></li>
           <li><a href="{base}about.html">About</a></li>
         </ul>
       </nav>'''
