@@ -4,12 +4,18 @@
 Reads  assets/data/rating-1800-2100.json   (filtered from zerotrac's
        leetcode_problem_rating data.json: 1800 <= rating <= 2100,
        weekly / biweekly contest number > 100,
-       problem number > 1000)
+       problem number > 1000; official difficulty from doocs/leetcode)
 and    PROBLEMS in scripts/generate_chapters.py (to link problems that
        already have NeetCode 250 study notes).
 
+The table rows are rendered here (static HTML) so the shared
+progress tracker (assets/js/progress-tracker.js — 時間 / 日期 / 自評 / 註記,
+localStorage + Gist sync, keyed by LeetCode number) wires them exactly
+like the category quick-index. The page script only hides / reorders rows.
+
 Run:   python3 scripts/build_rating_page.py
 """
+import html
 import importlib.util
 import json
 from pathlib import Path
@@ -17,6 +23,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / 'assets' / 'data' / 'rating-1800-2100.json'
 OUT = ROOT / 'rating.html'
+ASSET_V = '20261130b'
 
 
 def load_generator():
@@ -41,10 +48,55 @@ def notes_index(gen):
     return found
 
 
+def band(r):
+    return '18' if r < 1900 else '19' if r < 2000 else '20'
+
+
+def track_cells(num):
+    """Same self-fill fields as the category quick-index (generate_chapters.py)."""
+    return (
+        f'<td data-label="時間"><input class="trk-input" type="text" inputmode="text" '
+        f'data-trk="time" data-pid="{num}" placeholder="—" aria-label="花費時間" /></td>'
+        f'<td data-label="日期"><input class="trk-date" type="date" '
+        f'data-trk="date" data-pid="{num}" aria-label="上次日期" /></td>'
+        f'<td data-label="自評"><select class="trk-select" data-trk="diff" data-pid="{num}" aria-label="我的難度">'
+        f'<option value="">—</option><option value="easy">Easy</option>'
+        f'<option value="med">Med</option><option value="hard">Hard</option></select></td>'
+        f'<td data-label="註記"><input class="trk-note" type="text" inputmode="text" '
+        f'data-trk="note" data-pid="{num}" placeholder="—" aria-label="註記" /></td>'
+    )
+
+
+def render_row(p, gen):
+    e = html.escape
+    num = p['id']
+    b = band(p['rating'])
+    kind = 'Weekly' if p['contest'][0] == 'W' else 'Biweekly'
+    search = f"{num} {p['title']} {p['zh']} {p['contest']} {p['contest'][1:]}".lower()
+    note = (f'<a class="rt-note" href="{e(p["note"])}" title="{e(p["cat"])}">筆記 →</a>'
+            if 'note' in p else '<span class="rt-none">—</span>')
+    return (
+        f'            <tr class="b{b}" data-id="{num}" data-r="{p["rating"]}" data-b="{b}" '
+        f'data-k="{p["contest"][0]}" data-d="{p["diff"]}" data-n="{1 if "note" in p else 0}" '
+        f'data-s="{e(search)}">'
+        f'<td data-label="已解"><input type="checkbox" class="rt-cb" aria-label="已解 {num}" /></td>'
+        f'<td data-label="難度">{gen.diff_chip(p["diff"])}</td>'
+        f'<td data-label="#" class="rt-id">{num}</td>'
+        f'<td data-label="Rating" class="rt-rating"><span class="rt-rating__num">{round(p["rating"])}</span></td>'
+        f'<td data-label="題目" class="rt-title">'
+        f'<a class="rt-en" href="https://leetcode.com/problems/{e(p["slug"])}/" target="_blank" rel="noopener">{e(p["title"])} ↗</a>'
+        f'<span class="rt-zh">{e(p["zh"])}</span>'
+        f'<span class="rt-contest">{kind} {p["contest"][1:]} · {p["q"]}</span></td>'
+        f'<td data-label="筆記">{note}</td>'
+        f'{track_cells(num)}'
+        f'</tr>'
+    )
+
+
 def main():
     gen = load_generator()
     data = json.loads(DATA.read_text(encoding='utf-8'))
-    probs = data['problems']
+    probs = sorted(data['problems'], key=lambda p: p['id'])
     notes = notes_index(gen)
     for p in probs:
         if p['id'] in notes:
@@ -52,24 +104,24 @@ def main():
 
     total = len(probs)
     weekly = sum(1 for p in probs if p['contest'][0] == 'W')
-    biweekly = total - weekly
-    b18 = sum(1 for p in probs if p['rating'] < 1900)
-    b19 = sum(1 for p in probs if 1900 <= p['rating'] < 2000)
-    b20 = total - b18 - b19
-    with_notes = sum(1 for p in probs if 'note' in p)
-    fetched = data['fetched'].replace('-', '.')
-
-    payload = json.dumps(probs, ensure_ascii=False, separators=(',', ':'))
-    html = TEMPLATE
-    for k, v in {
-        '__TOTAL__': total, '__WEEKLY__': weekly, '__BIWEEKLY__': biweekly,
-        '__B18__': b18, '__B19__': b19, '__B20__': b20,
-        '__NOTES__': with_notes, '__FETCHED__': fetched,
-        '__SOURCE__': data['source'], '__DATA__': payload,
-    }.items():
-        html = html.replace(k, str(v))
-    OUT.write_text(html, encoding='utf-8')
-    print(f'wrote {OUT.relative_to(ROOT)}  ({total} problems, {with_notes} with notes)')
+    counts = {
+        '__TOTAL__': total, '__WEEKLY__': weekly, '__BIWEEKLY__': total - weekly,
+        '__B18__': sum(1 for p in probs if band(p['rating']) == '18'),
+        '__B19__': sum(1 for p in probs if band(p['rating']) == '19'),
+        '__B20__': sum(1 for p in probs if band(p['rating']) == '20'),
+        '__MED__': sum(1 for p in probs if p['diff'] == 'med'),
+        '__HARD__': sum(1 for p in probs if p['diff'] == 'hard'),
+        '__NOTES__': sum(1 for p in probs if 'note' in p),
+        '__FETCHED__': data['fetched'].replace('-', '.'),
+        '__SOURCE__': data['source'],
+        '__V__': ASSET_V,
+        '__ROWS__': '\n'.join(render_row(p, gen) for p in probs),
+    }
+    out = TEMPLATE
+    for k, v in counts.items():
+        out = out.replace(k, str(v))
+    OUT.write_text(out, encoding='utf-8')
+    print(f'wrote {OUT.relative_to(ROOT)}  ({total} problems, {counts["__NOTES__"]} with notes)')
 
 
 TEMPLATE = r'''<!DOCTYPE html>
@@ -86,76 +138,81 @@ TEMPLATE = r'''<!DOCTYPE html>
   <link rel="stylesheet" href="assets/css/tokens.css" />
   <link rel="stylesheet" href="assets/css/base.css" />
   <link rel="stylesheet" href="assets/css/components.css" />
+  <link rel="stylesheet" href="assets/css/tracker.css?v=__V__" />
   <style>
-    .shell--wide { max-width: 1080px; }
+    .shell--wide { max-width: 1280px; }
     .shell--wide .content { max-width: none; }
     .crumb { font-family: var(--font-mono); font-size: 12px; letter-spacing: .06em; color: var(--ink-dim); margin-bottom: 18px; }
     .crumb a { color: var(--ink-dim); border-bottom: none; }
     .crumb a:hover { color: var(--rust-bright); }
     .crumb__sep { color: var(--line-bright); margin: 0 8px; }
 
-    /* ---------- bucket bar ---------- */
-    .rt-bands { display: flex; height: 10px; margin: 18px 0 6px; border: 1px solid var(--line); }
-    .rt-bands span { display: block; height: 100%; }
-    .rt-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); letter-spacing: .04em; }
-    .rt-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; vertical-align: 0; }
     .b18 { --b: var(--steel); } .b19 { --b: var(--warning); } .b20 { --b: var(--rust-bright); }
 
-    /* ---------- progress ---------- */
+    /* ---------- overview ---------- */
+    .rt-bands { display: flex; height: 10px; margin: 18px 0 6px; border: 1px solid var(--line); }
+    .rt-bands span { display: block; height: 100%; background: var(--b); }
+    .rt-legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); letter-spacing: .04em; }
+    .rt-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; background: var(--b); }
     .rt-progress { margin-top: 14px; display: flex; align-items: center; gap: 14px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-dim); }
     .rt-progress__track { flex: 1; height: 6px; background: var(--bg-code); border: 1px solid var(--line); }
     .rt-progress__fill { height: 100%; width: 0; background: var(--success); transition: width var(--dur-base) var(--ease-out); }
     .rt-progress b { color: var(--ink); font-weight: 700; }
 
     /* ---------- toolbar ---------- */
-    .rt-tools { display: grid; gap: 12px; margin-bottom: 18px; }
+    .rt-tools { display: grid; gap: 12px; margin-bottom: 6px; }
     .rt-search { width: 100%; box-sizing: border-box; background: var(--bg-code); border: 1px solid var(--line-bright); color: var(--ink); font-family: var(--font-mono); font-size: 14px; padding: 10px 12px; outline: none; }
     .rt-search:focus { border-color: var(--rust-bright); }
-    .rt-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+    .rt-row { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+    .rt-grp { display: inline-flex; align-items: center; gap: 12px; }
+    .rt-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; color: var(--concrete); text-transform: uppercase; }
     .rt-seg { display: inline-flex; border: 1px solid var(--line-bright); }
     .rt-seg button { background: transparent; color: var(--ink-dim); border: none; border-right: 1px solid var(--line); font-family: var(--font-mono); font-size: 11px; letter-spacing: .06em; padding: 7px 11px; cursor: pointer; text-transform: uppercase; }
     .rt-seg button:last-child { border-right: none; }
     .rt-seg button:hover { color: var(--ink); }
     .rt-seg button.is-on { background: var(--rust); color: #fff; }
-    .rt-grp { display: inline-flex; align-items: center; gap: 12px; }
-    .rt-label { font-family: var(--font-mono); font-size: 10px; letter-spacing: .12em; color: var(--concrete); text-transform: uppercase; }
     .rt-check { font-family: var(--font-mono); font-size: 11px; color: var(--ink-dim); display: inline-flex; align-items: center; gap: 6px; cursor: pointer; letter-spacing: .04em; }
     .rt-count { margin-left: auto; font-family: var(--font-mono); font-size: 11px; color: var(--concrete); letter-spacing: .06em; }
 
-    /* ---------- table ---------- */
-    .rt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    .rt-table th { position: sticky; top: 0; z-index: 1; background: var(--bg); text-align: left; font-family: var(--font-mono); font-size: 10px; font-weight: 500; letter-spacing: .12em; color: var(--concrete); text-transform: uppercase; padding: 10px 8px; border-bottom: 1px solid var(--line-bright); }
-    .rt-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
-    .rt-table tr:hover td { background: rgba(255,255,255,.025); }
-    .rt-table tr.is-done td { opacity: .45; }
-    .rt-table tr.is-done .rt-en { text-decoration: line-through; text-decoration-color: var(--line-bright); }
+    /* ---------- table (shares tracker.css field styles + mobile card layout) ---------- */
+    .rt-wrap table { min-width: 1120px; }
+    .rt-table td { vertical-align: middle; }
+    .rt-table th, .rt-table td { padding-left: 8px; padding-right: 8px; }
+    .rt-table tr[hidden] { display: none !important; }
     .rt-cb { width: 16px; height: 16px; accent-color: var(--success); cursor: pointer; margin: 0; }
     .rt-id { font-family: var(--font-mono); font-weight: 700; color: var(--ink); white-space: nowrap; }
-    .rt-rating { white-space: nowrap; font-family: var(--font-mono); font-size: 13px; }
-    .rt-rating__num { display: inline-block; min-width: 38px; color: var(--b); font-weight: 700; }
-    .rt-rating__bar { display: inline-block; width: 46px; height: 4px; background: var(--bg-code); vertical-align: middle; margin-left: 6px; }
-    .rt-rating__bar span { display: block; height: 100%; background: var(--b); }
+    .rt-rating__num { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--b); }
+    .rt-title { min-width: 260px; }
     .rt-en { color: var(--ink); border-bottom: none; font-weight: 500; }
     .rt-en:hover { color: var(--rust-bright); }
     .rt-zh { display: block; color: var(--ink-dim); font-size: 12px; margin-top: 2px; }
-    .rt-contest { font-family: var(--font-mono); font-size: 12px; color: var(--ink-dim); white-space: nowrap; }
-    .rt-contest b { color: var(--ink); font-weight: 500; }
-    .rt-q { display: inline-block; border: 1px solid var(--line-bright); padding: 0 5px; margin-left: 6px; font-size: 10px; color: var(--concrete); }
-    .rt-note { font-family: var(--font-mono); font-size: 11px; color: var(--success); border: 1px solid var(--success); padding: 2px 7px; white-space: nowrap; border-bottom-width: 1px; }
+    .rt-contest { display: block; font-family: var(--font-mono); font-size: 10.5px; color: var(--concrete); letter-spacing: .04em; margin-top: 3px; }
+    .rt-note { font-family: var(--font-mono); font-size: 11px; color: var(--success); border: 1px solid var(--success); padding: 2px 7px; white-space: nowrap; }
     .rt-note:hover { background: var(--success); color: var(--bg); }
+    .rt-none { color: var(--line-bright); font-family: var(--font-mono); }
+    .rt-table tr.is-done .rt-en,
+    .rt-table tr.is-done .rt-zh { opacity: .45; }
+    .rt-table tr.is-done .rt-en { text-decoration: line-through; text-decoration-color: var(--line-bright); }
     .rt-empty { text-align: center; padding: 40px 0; color: var(--concrete); font-family: var(--font-mono); font-size: 12px; }
 
-    @media (max-width: 720px) {
-      .rt-col-contest { display: none; }
-      .rt-rating__bar { display: none; }
-      .rt-table td, .rt-table th { padding: 9px 5px; }
+    .rt-table th { white-space: nowrap; }
+
+    /* mobile: tracker.css turns each row into a labelled card — make the
+       first four cells one compact line and give the title the full width */
+    @media (max-width: 680px) {
       .rt-count { margin-left: 0; width: 100%; }
-      .rt-table th { width: auto !important; }
-      .rt-table th:nth-child(2), .rt-table th:nth-child(3) { width: 1% !important; }
-      .rt-rating__num { min-width: 0; }
-      .rt-id { font-size: 13px; }
-      .rt-en { font-size: 13.5px; }
-      .rt-note { padding: 1px 5px; font-size: 10px; }
+      .rt-wrap table { min-width: 0; }
+      .rt-title { min-width: 0; }
+      .rt-wrap tr { padding: 8px 12px 6px; }
+      .rt-wrap td[data-label="已解"], .rt-wrap td[data-label="難度"],
+      .rt-wrap td[data-label="#"], .rt-wrap td[data-label="Rating"] {
+        display: inline-flex; width: auto; padding: 4px 12px 8px 0; border-top: none !important; vertical-align: middle;
+      }
+      .rt-wrap td[data-label="已解"]::before, .rt-wrap td[data-label="難度"]::before,
+      .rt-wrap td[data-label="#"]::before, .rt-wrap td[data-label="Rating"]::before,
+      .rt-wrap td[data-label="題目"]::before { display: none; }
+      .rt-wrap td[data-label="題目"] { display: block; padding: 10px 0; border-top: 1px dashed var(--line) !important; }
+      .rt-wrap td[data-label="筆記"]:has(.rt-none) { display: none; }
     }
   </style>
 </head>
@@ -175,6 +232,7 @@ TEMPLATE = r'''<!DOCTYPE html>
       <span>※ NEETCODE 250 ※</span>
       <span>RATING 1800 – 2100</span>
       <span>CONTEST &gt; 100</span>
+      <span>#ID &gt; 1000</span>
     </div>
   </div>
 
@@ -213,16 +271,21 @@ TEMPLATE = r'''<!DOCTYPE html>
           <div class="stat"><div class="stat__label">Weekly 101+</div><div class="stat__value">__WEEKLY__</div></div>
           <div class="stat"><div class="stat__label">Biweekly 101+</div><div class="stat__value">__BIWEEKLY__</div></div>
         </div>
+        <div class="stats" style="margin-top:12px;">
+          <div class="stat"><div class="stat__label" style="color:#d4a017;">Medium</div><div class="stat__value">__MED__</div></div>
+          <div class="stat"><div class="stat__label" style="color:#c1440e;">Hard</div><div class="stat__value">__HARD__</div></div>
+          <div class="stat"><div class="stat__label" style="color:#6ba368;">有筆記</div><div class="stat__value">__NOTES__</div></div>
+        </div>
 
         <div class="rt-bands" aria-hidden="true">
-          <span class="b18" style="flex:__B18__;background:var(--b)"></span>
-          <span class="b19" style="flex:__B19__;background:var(--b)"></span>
-          <span class="b20" style="flex:__B20__;background:var(--b)"></span>
+          <span class="b18" style="flex:__B18__"></span>
+          <span class="b19" style="flex:__B19__"></span>
+          <span class="b20" style="flex:__B20__"></span>
         </div>
         <div class="rt-legend">
-          <span class="b18"><i style="background:var(--b)"></i>1800–1899 · __B18__</span>
-          <span class="b19"><i style="background:var(--b)"></i>1900–1999 · __B19__</span>
-          <span class="b20"><i style="background:var(--b)"></i>2000–2100 · __B20__</span>
+          <span class="b18"><i></i>Rating 1800–1899 · __B18__</span>
+          <span class="b19"><i></i>1900–1999 · __B19__</span>
+          <span class="b20"><i></i>2000–2100 · __B20__</span>
         </div>
 
         <div class="rt-progress">
@@ -235,50 +298,59 @@ TEMPLATE = r'''<!DOCTYPE html>
       <article>
         <span class="stamp">▼ LIST</span>
         <h2>題目清單</h2>
+        <div class="article-meta">
+          <span>時間 / 日期 / 自評 / 註記 與分類頁共用 · 可雲端同步</span>
+        </div>
 
         <div class="rt-tools">
           <input id="rt-q" class="rt-search" type="search" placeholder="搜尋 題號 / 題名 / 場次（2402、stone、石子、W300）" autocomplete="off" />
           <div class="rt-row">
+            <span class="rt-grp"><span class="rt-label">難度</span>
+              <div class="rt-seg" id="rt-diff">
+                <button data-v="all" class="is-on">全部</button>
+                <button data-v="med">Medium</button>
+                <button data-v="hard">Hard</button>
+              </div></span>
             <span class="rt-grp"><span class="rt-label">Rating</span>
-            <div class="rt-seg" id="rt-band">
-              <button data-v="all" class="is-on">全部</button>
-              <button data-v="18">1800s</button>
-              <button data-v="19">1900s</button>
-              <button data-v="20">2000s</button>
-            </div></span>
-            <span class="rt-grp"><span class="rt-label">Contest</span>
-            <div class="rt-seg" id="rt-type">
-              <button data-v="all" class="is-on">全部</button>
-              <button data-v="W">Weekly</button>
-              <button data-v="B">Biweekly</button>
-            </div></span>
+              <div class="rt-seg" id="rt-band">
+                <button data-v="all" class="is-on">全部</button>
+                <button data-v="18">1800s</button>
+                <button data-v="19">1900s</button>
+                <button data-v="20">2000s</button>
+              </div></span>
           </div>
           <div class="rt-row">
+            <span class="rt-grp"><span class="rt-label">Contest</span>
+              <div class="rt-seg" id="rt-type">
+                <button data-v="all" class="is-on">全部</button>
+                <button data-v="W">Weekly</button>
+                <button data-v="B">Biweekly</button>
+              </div></span>
             <span class="rt-grp"><span class="rt-label">Sort</span>
-            <div class="rt-seg" id="rt-sort">
-              <button data-v="id" class="is-on">題號 ↑</button>
-              <button data-v="ra">Rating ↑</button>
-              <button data-v="rd">Rating ↓</button>
-            </div></span>
+              <div class="rt-seg" id="rt-sort">
+                <button data-v="id" class="is-on">題號 ↑</button>
+                <button data-v="ra">Rating ↑</button>
+                <button data-v="rd">Rating ↓</button>
+              </div></span>
+          </div>
+          <div class="rt-row">
             <label class="rt-check"><input type="checkbox" id="rt-todo" class="rt-cb" />只看未解</label>
             <label class="rt-check"><input type="checkbox" id="rt-notes" class="rt-cb" />只看有筆記</label>
             <span class="rt-count" id="rt-count"></span>
           </div>
         </div>
 
+        <div class="table-scroll rt-wrap">
         <table class="rt-table">
           <thead>
-            <tr>
-              <th style="width:28px">✓</th>
-              <th style="width:58px">#</th>
-              <th style="width:110px">Rating</th>
-              <th>題目</th>
-              <th class="rt-col-contest" style="width:132px">競賽</th>
-              <th style="width:58px">筆記</th>
-            </tr>
+            <tr><th>已解</th><th>難度</th><th>#</th><th>Rating</th><th>題目</th><th>筆記</th><th class="trk-th">時間</th><th class="trk-th">日期</th><th class="trk-th">自評</th><th class="trk-th">註記</th></tr>
           </thead>
-          <tbody id="rt-body"></tbody>
+          <tbody id="rt-body">
+__ROWS__
+          </tbody>
         </table>
+        </div>
+        <p class="rt-empty" id="rt-empty" hidden>// 沒有符合條件的題目</p>
       </article>
 
     </main>
@@ -292,96 +364,84 @@ TEMPLATE = r'''<!DOCTYPE html>
 
 <script>
 (function () {
-  var DATA = __DATA__;
   var KEY = 'nc250-rating-done-v1';
   var done = {};
   try { done = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { done = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (e) {} }
 
-  var state = { q: '', band: 'all', type: 'all', sort: 'id', todo: false, notes: false };
   var body = document.getElementById('rt-body');
+  var rows = [].slice.call(body.querySelectorAll('tr'));
+  var total = rows.length;
+  var state = { q: '', diff: 'all', band: 'all', type: 'all', sort: 'id', todo: false, notes: false };
 
-  function band(r) { return r < 1900 ? '18' : r < 2000 ? '19' : '20'; }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
-
-  function row(p) {
-    var b = band(p.rating);
-    var w = Math.max(4, Math.min(100, (p.rating - 1800) / 3));
-    var kind = p.contest[0] === 'W' ? 'Weekly' : 'Biweekly';
-    var note = p.note
-      ? '<a class="rt-note" href="' + esc(p.note) + '" title="' + esc(p.cat) + '">筆記</a>'
-      : '';
-    return '<tr class="b' + b + (done[p.id] ? ' is-done' : '') + '" data-id="' + p.id + '">' +
-      '<td><input type="checkbox" class="rt-cb" aria-label="已解 ' + p.id + '"' + (done[p.id] ? ' checked' : '') + '></td>' +
-      '<td class="rt-id">' + p.id + '</td>' +
-      '<td class="rt-rating"><span class="rt-rating__num">' + Math.round(p.rating) + '</span><span class="rt-rating__bar"><span style="width:' + w + '%"></span></span></td>' +
-      '<td><a class="rt-en" href="https://leetcode.com/problems/' + esc(p.slug) + '/" target="_blank" rel="noopener">' + esc(p.title) + '</a><span class="rt-zh">' + esc(p.zh) + '</span></td>' +
-      '<td class="rt-contest rt-col-contest">' + kind + ' <b>' + p.contest.slice(1) + '</b><span class="rt-q">' + p.q + '</span></td>' +
-      '<td>' + note + '</td>' +
-      '</tr>';
-  }
-
-  function render() {
-    var q = state.q.trim().toLowerCase();
-    var list = DATA.filter(function (p) {
-      if (state.band !== 'all' && band(p.rating) !== state.band) return false;
-      if (state.type !== 'all' && p.contest[0] !== state.type) return false;
-      if (state.todo && done[p.id]) return false;
-      if (state.notes && !p.note) return false;
-      if (q) {
-        var hay = (p.id + ' ' + p.title + ' ' + p.zh + ' ' + p.contest + ' ' + p.contest.slice(1)).toLowerCase();
-        if (hay.indexOf(q) < 0) return false;
-      }
-      return true;
+  rows.forEach(function (tr) {
+    var id = tr.getAttribute('data-id');
+    var cb = tr.querySelector('.rt-cb');
+    cb.checked = !!done[id];
+    tr.classList.toggle('is-done', cb.checked);
+    cb.addEventListener('change', function () {
+      if (cb.checked) done[id] = 1; else delete done[id];
+      tr.classList.toggle('is-done', cb.checked);
+      save();
+      if (state.todo) apply(); else progress();
     });
-    list.sort(function (a, b) {
-      if (state.sort === 'ra') return a.rating - b.rating || a.id - b.id;
-      if (state.sort === 'rd') return b.rating - a.rating || a.id - b.id;
-      return a.id - b.id;
+  });
+
+  function num(tr, k) { return parseFloat(tr.getAttribute(k)); }
+  var orders = {
+    id: function (a, b) { return num(a, 'data-id') - num(b, 'data-id'); },
+    ra: function (a, b) { return num(a, 'data-r') - num(b, 'data-r') || num(a, 'data-id') - num(b, 'data-id'); },
+    rd: function (a, b) { return num(b, 'data-r') - num(a, 'data-r') || num(a, 'data-id') - num(b, 'data-id'); }
+  };
+
+  function apply() {
+    var q = state.q.trim().toLowerCase(), shown = 0;
+    rows.forEach(function (tr) {
+      var ok = (state.diff === 'all' || tr.getAttribute('data-d') === state.diff) &&
+               (state.band === 'all' || tr.getAttribute('data-b') === state.band) &&
+               (state.type === 'all' || tr.getAttribute('data-k') === state.type) &&
+               (!state.todo || !done[tr.getAttribute('data-id')]) &&
+               (!state.notes || tr.getAttribute('data-n') === '1') &&
+               (!q || tr.getAttribute('data-s').indexOf(q) >= 0);
+      tr.hidden = !ok;
+      if (ok) shown++;
     });
-    body.innerHTML = list.length
-      ? list.map(row).join('')
-      : '<tr><td colspan="6" class="rt-empty">// 沒有符合條件的題目</td></tr>';
-    document.getElementById('rt-count').textContent = '顯示 ' + list.length + ' / ' + DATA.length + ' 題';
+    document.getElementById('rt-count').textContent = '顯示 ' + shown + ' / ' + total + ' 題';
+    document.getElementById('rt-empty').hidden = shown > 0;
     progress();
   }
 
+  function sortRows() {
+    rows.slice().sort(orders[state.sort]).forEach(function (tr) { body.appendChild(tr); });
+  }
+
   function progress() {
-    var n = DATA.filter(function (p) { return done[p.id]; }).length;
-    var pct = Math.round(n * 100 / DATA.length);
+    var n = rows.filter(function (tr) { return done[tr.getAttribute('data-id')]; }).length;
+    var pct = Math.round(n * 100 / total);
     document.getElementById('rt-done').textContent = n;
     document.getElementById('rt-pct').textContent = pct + '%';
     document.getElementById('rt-fill').style.width = pct + '%';
   }
 
-  body.addEventListener('change', function (e) {
-    if (!e.target.classList.contains('rt-cb')) return;
-    var tr = e.target.closest('tr');
-    var id = tr.getAttribute('data-id');
-    if (e.target.checked) done[id] = 1; else delete done[id];
-    tr.classList.toggle('is-done', e.target.checked);
-    save();
-    if (state.todo) render(); else progress();
-  });
-
-  function seg(id, key) {
+  function seg(id, key, then) {
     var box = document.getElementById(id);
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button');
       if (!b) return;
       [].forEach.call(box.children, function (x) { x.classList.toggle('is-on', x === b); });
       state[key] = b.getAttribute('data-v');
-      render();
+      (then || apply)();
     });
   }
-  seg('rt-band', 'band'); seg('rt-type', 'type'); seg('rt-sort', 'sort');
-  document.getElementById('rt-q').addEventListener('input', function (e) { state.q = e.target.value; render(); });
-  document.getElementById('rt-todo').addEventListener('change', function (e) { state.todo = e.target.checked; render(); });
-  document.getElementById('rt-notes').addEventListener('change', function (e) { state.notes = e.target.checked; render(); });
+  seg('rt-diff', 'diff'); seg('rt-band', 'band'); seg('rt-type', 'type'); seg('rt-sort', 'sort', sortRows);
+  document.getElementById('rt-q').addEventListener('input', function (e) { state.q = e.target.value; apply(); });
+  document.getElementById('rt-todo').addEventListener('change', function (e) { state.todo = e.target.checked; apply(); });
+  document.getElementById('rt-notes').addEventListener('change', function (e) { state.notes = e.target.checked; apply(); });
 
-  render();
+  apply();
 })();
 </script>
+<script src="assets/js/progress-tracker.js?v=__V__"></script>
 </body>
 </html>
 '''
