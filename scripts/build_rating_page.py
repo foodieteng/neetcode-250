@@ -3,7 +3,8 @@
 
 Reads  assets/data/rating-1800-2100.json   (filtered from zerotrac's
        leetcode_problem_rating data.json: 1800 <= rating <= 2100,
-       weekly / biweekly contest number > 100)
+       weekly / biweekly contest number > 100,
+       problem number > 1000)
 and    PROBLEMS in scripts/generate_chapters.py (to link problems that
        already have NeetCode 250 study notes).
 
@@ -170,6 +171,7 @@ TEMPLATE = r'''<!DOCTYPE html>
       <span>※ NEETCODE 250 ※</span>
       <span>RATING 1800 – 2100</span>
       <span>CONTEST &gt; 100</span>
+      <span>#ID &gt; 1000</span>
       <span>※ NEETCODE 250 ※</span>
       <span>RATING 1800 – 2100</span>
       <span>CONTEST &gt; 100</span>
@@ -184,7 +186,7 @@ TEMPLATE = r'''<!DOCTYPE html>
     </div>
     <h1 class="workshop-title">Rating<br/>1800–2100.</h1>
     <p class="workshop-subtitle">
-      周賽 / 雙周賽第 100 場以後 ／ 難度分 1800–2100 ／ 依題號由小到大<br/>
+      周賽 / 雙周賽第 100 場以後 ／ 題號 &gt; 1000 ／ 難度分 1800–2100 ／ 依題號由小到大<br/>
       <span class="num">[ __TOTAL__ ]</span> problems · <span class="num">[ __NOTES__ ]</span> already in NC250 notes
     </p>
   </header>
