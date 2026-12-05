@@ -232,6 +232,20 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
 
 10. **🚀 Push right away — no need to ask(前提:PHASE D PASS).** 使用者回報問題後的修正也一樣:修完先開 fresh subagent review 改到的頁面,PASS 才 commit + push,不可以「先推再說」。 As soon as the commit is made, `git push origin HEAD` (use `git -c push.negotiate=true push` from a shallow clone). One problem = one commit = one push; when the user queues several problems, push each one as it lands so finished work is never stuck local. If the push is refused (403 / repo not attached to the session), attach the repo to the session first if a tool for that exists; otherwise fall back to sending the changed files with their repo paths (or a `git format-patch -1`), never ask for tokens.
 
+### 🔒 Push 前檢查清單(每一次 push 都要全部打勾,使用者要求「push 前要確認清楚」)
+
+逐項做完,在回報裡寫出每一項的結果;任何一項沒過就不准 push。
+
+1. **審查的是最後一版。** 最近一次 fresh subagent PHASE D 的 PASS,必須是在**最後一次修改之後**跑的。PASS 之後又改了任何字、任何 CSS,就要再開一個新的 subagent 審查改到的頁面(以及共用 CSS 會影響到的其他頁面,例如改 `pitfall-card.css` 要連 p1049 一起看)。
+2. **機械檢查全過:**
+   - `python3 scripts/check_classes.py <這次改到的每一頁>` → `0 page(s) with undefined classes`
+   - `python3 scripts/format_code.py --check` → `0 block(s) need fixing, 0 skipped`
+   - 頁面上所有數字都能在 PHASE A 事實清單裡找到;找不到的數字要嘛刪掉,要嘛先回去驗證。
+3. **看 diff:** `git status --short` 和 `git diff --stat` 只能有這次要改的檔案(不能夾帶暫存檔、截圖、/tmp 腳本);`git diff` 快速掃過一遍,確認沒有誤刪段落。
+4. **重做舊題時,整頁都要過一遍,不只改到的那節。** 舊頁面常有早期的壞元件(例如 P1001 第 2 節用了沒定義的 `sc-ko__card`,在網站上一直顯示成純文字)。`check_classes.py` 掃整個題目資料夾,把舊問題一起修掉再 push。
+5. **產生的頁面要更新:** 狀態改成 `done`、`generate_chapters.py`、`build_rating_page.py` 都跑過。
+6. **Push 之後確認網站:** 等 GitHub Pages 更新(通常 1–2 分鐘),用 WebFetch 或瀏覽器開線上網址,確認看到的是新版(例如新的章節標題、PITFALL 卡、段考卷),再把網址給使用者。還沒更新完就說明「網站還在更新」,不要說已上線。
+
 ## 🟦 方格筆記本動畫主題(Grid-paper theme — default for every animation)
 
 The user picked this look after comparing 14 note styles: faint blue grid paper, rounded cells, handwritten font, red-underlined headings, yellow highlighter. **Every new animation uses it.** Older animations stay as they are unless the user asks to convert them.

@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
 
   <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/pitfall-card.css" />
   <style>
     /* p1001:行內程式碼、算式不從中間斷行;表格放不下時在自己的框裡橫向捲動,不擠壓欄位 */
     .sc-section code, .xp-strip code { white-space: nowrap; }
@@ -19,6 +20,7 @@
     .sc-section__title-en { display: inline-block; white-space: nowrap; }
     .sc-trace + .sc-trace, .sc-trace + .sc-insight { margin-top: 15px; }
     @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }   /* 要寫在 420px 那條後面才會生效 */
   </style>
 </head>
 <body class="study-card">
@@ -113,8 +115,9 @@
     </div>
 
     <p style="margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.04em;">
-      🎧 面試模擬 · <a href="mock.html" target="_blank" rel="noopener">UMPIRE mock · 逐字稿 ↗</a>(語音檔待補)
+      🎧 面試模擬 · <a href="mock.html" target="_blank" rel="noopener">UMPIRE mock · 逐句點播有聲版 ↗</a>
     </p>
+    <audio controls preload="metadata" src="mock.mp3" style="width:100%;margin-top:6px;"></audio>
   </section>
 
   <!-- ════════════ 2 · 複雜度分析 ════════════ -->
@@ -138,8 +141,8 @@
     <div class="sc-formula">
       <div class="sc-formula__main"><span class="p1001-nw">T = <strong>O((L + Q) log L)</strong></span>　　<span class="p1001-nw">S = <strong>O(L + Q)</strong></span></div>
       <p class="sc-formula__hint">
-        實測 <code>n = 1e9</code>、<code><span class="nm">20000</span></code> 盞燈 + <code><span class="nm">20000</span></code> 次查詢:<code><span class="nm">39.5</span> ms</code>、約 <code><span class="nm">6.8</span> MB</code>。
-        空間裡有一半是 0:<code>row[r] &gt; <span class="nm">0</span></code> 這種寫法查到不存在的 key 會新增一筆 0,那次實測 <code>row</code> 有 <code><span class="nm">39999</span></code> 筆,其中 <code><span class="nm">19999</span></code> 筆是 0。答案不受影響,只是多佔記憶體。
+        實測 <code>n = 1e9</code>、<code><span class="nm">20000</span></code> 盞燈 + <code><span class="nm">20000</span></code> 次隨機查詢,跑 4 次是 <span class="p1001-nw"><code><span class="nm">43</span></code> ~ <code><span class="nm">63</span> ms</code></span>;每次查詢的 3×3 剛好呼叫 <span class="p1001-nw"><code>lamp.count</code> <code><span class="nm">9</span></code> 次。</span>
+        <code>row[r] &gt; <span class="nm">0</span></code> 這種寫法查到不存在的 key 會新增一筆 0,同一組輸入下四個 map 從 <code><span class="nm">20000</span></code> 筆<span class="p1001-nw">長到 <code><span class="nm">40000</span></code> 筆。</span><span class="p1001-nw">答案不受影響,</span><span class="p1001-nw">只是多佔記憶體。</span>
       </p>
     </div>
 
@@ -154,117 +157,66 @@
     </table></div>
   </section>
 
-  <!-- ════════════ 3 · 邊界與陷阱 ════════════ -->
+  <!-- ════════════ 3 · 陷阱圖解 ════════════ -->
   <section class="sc-section">
     <div class="sc-section__head">
       <span class="sc-section__num">3</span>
-      <h2 class="sc-section__title">邊界與陷阱<span class="sc-section__title-en">// PITFALLS · 實測反例</span></h2>
+      <h2 class="sc-section__title">陷阱圖解<span class="sc-section__title-en">// PITFALLS</span></h2>
+    </div>
+    <p>每張卡都是把程式改壞一處，和暴力解對拍 <code><span class="nm">19767802</span></code> 組小輸入（<code>n ≤ <span class="nm">4</span></code>、燈和查詢各最多 3 個）找到的最小反例。</p>
+
+    <div class="pk-list">
+
+      <div class="pk" data-n="1">
+        <div class="pk__title">先關燈再回答</div>
+        <div class="pk__diff">
+          <div class="pk__del">// 先關 3×3，再判斷 row[r] &gt; 0 || …</div>
+          <div class="pk__add">// 先判斷 row[r] &gt; 0 || …，再關 3×3<span class="pk__hint">← 題目要的是關燈前亮不亮</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><code>n = <span class="nm">1</span></code>，</span><span class="pk__nw">燈 <code>(<span class="nm">0,0</span>)</code>，</span><span class="pk__nw">查 <code>(<span class="nm">0,0</span>)</code>。</span><span class="pk__nw">讀 <code>row[<span class="nm">0</span>]</code> 那一刻的值：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag pk__ok">先回答 ✓</span><span class="pk__cells"><span class="pk__cell pk__cell--on">1</span></span><span class="pk__note"><span class="pk__nw">燈還在，</span><span class="pk__nw">讀到 1，答 1</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__red">先關燈 ✗</span><span class="pk__cells"><span class="pk__cell pk__cell--bad">0</span></span><span class="pk__note pk__red"><span class="pk__nw">唯一的燈</span>已經<span class="pk__nw">被關掉，</span><span class="pk__nw">讀到 0</span></span></div>
+        </div>
+        <div class="pk__p">查詢格自己就在 3×3 裡，<strong><span class="pk__nw">先關燈</span>一定會把<span class="pk__nw">照亮它的燈</span><span class="pk__nw">關掉</span></strong>。<span class="pk__nw">窮舉錯</span> <code><span class="nm">14618438</span></code> 組。</div>
+        <div class="pk__score"><span>得到 <b class="pk__red"><span class="pk__circ">[0]</span></b></span><span>正解 <b class="pk__ok">[1]</b></span></div>
+      </div>
+
+      <div class="pk" data-n="2">
+        <div class="pk__title">重複的燈沒有去重</div>
+        <div class="pk__diff">
+          <div class="pk__del">lamp.insert({r, c});  row[r]++; …</div>
+          <div class="pk__add">if (lamp.count({r, c})) continue;<span class="pk__hint">← 同一格的燈只能加一次</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><code>n = <span class="nm">1</span></code>，</span><span class="pk__nw">燈 <code>(<span class="nm">0,0</span>)</code> 兩次，</span><span class="pk__nw">查 <code>(<span class="nm">0,0</span>)</code> 兩次。</span><span class="pk__nw"><code>row[<span class="nm">0</span>]</code> 的變化：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag"></span><span class="pk__cells"><span class="pk__idx">開燈</span><span class="pk__idx">查1後</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__ok">有去重 ✓</span><span class="pk__cells"><span class="pk__cell pk__cell--on">1</span><span class="pk__cell">0</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__red">沒去重 ✗</span><span class="pk__cells"><span class="pk__cell">2</span><span class="pk__cell pk__cell--bad">1</span></span><span class="pk__note pk__red"><span class="pk__nw">加了 2 次、只扣 1 次：</span><span class="pk__nw">燈沒了，計數還剩 1</span></span></div>
+        </div>
+        <div class="pk__p"><code>lamp</code> 裡只有一盞，關燈時只會<span class="pk__nw">扣一次</span>，所以<strong><span class="pk__nw">開燈時</span>也只能<span class="pk__nw">加一次</span></strong>。<span class="pk__nw">窮舉錯</span> <code><span class="nm">1380712</span></code> 組。</div>
+        <div class="pk__score"><span>得到 <b class="pk__red"><span class="pk__circ">[1,1]</span></b></span><span>正解 <b class="pk__ok">[1,0]</b></span></div>
+      </div>
+
+      <div class="pk" data-n="3">
+        <div class="pk__title">計數存 0 / 1，不存幾盞</div>
+        <div class="pk__diff">
+          <div class="pk__del">row[r] = 1;  …  row[nr] = 0;</div>
+          <div class="pk__add">row[r]++;  …  row[nr]--;<span class="pk__hint">← 一條線上可能有好幾盞</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><code>n = <span class="nm">3</span></code>，</span><span class="pk__nw">燈 <code>(<span class="nm">0,0</span>)</code>、<code>(<span class="nm">0,1</span>)</code>，</span><span class="pk__nw">查 <code>(<span class="nm">0,2</span>)</code>、<code>(<span class="nm">0,1</span>)</code>。</span><span class="pk__nw"><code>row[<span class="nm">0</span>]</code> 的變化：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag"></span><span class="pk__cells"><span class="pk__idx">開燈</span><span class="pk__idx">查1後</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__ok">存數量 ✓</span><span class="pk__cells"><span class="pk__cell pk__cell--on">2</span><span class="pk__cell pk__cell--on">1</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__red">存 0/1 ✗</span><span class="pk__cells"><span class="pk__cell pk__cell--on">1</span><span class="pk__cell pk__cell--bad">0</span></span><span class="pk__note pk__red"><span class="pk__nw">關掉</span> <code>(<span class="nm">0,1</span>)</code> <span class="pk__nw">就歸 0，</span><span class="pk__nw">可是</span> <code>(<span class="nm">0,0</span>)</code> <span class="pk__nw">還亮著</span></span></div>
+        </div>
+        <div class="pk__p">map 的值要等於<strong><span class="pk__nw">這條線上</span><span class="pk__nw">還亮著</span><span class="pk__nw">幾盞燈</span></strong>，<span class="pk__nw">關一盞</span>只能<span class="pk__nw">減 1</span>。<span class="pk__nw">窮舉錯</span> <code><span class="nm">2988416</span></code> 組。</div>
+        <div class="pk__score"><span>得到 <b class="pk__red"><span class="pk__circ">[1,0]</span></b></span><span>正解 <b class="pk__ok">[1,1]</b></span></div>
+      </div>
+
     </div>
 
-    <p style="font-size:13.5px;">每一列都是把程式改壞一個地方後,和暴力解對拍 <code><span class="nm">9776534</span></code> 組找到的<strong>最小反例</strong>。</p>
-
-    <div class="p1001-tw"><table class="sc-table">
-      <thead><tr><th>改壞的地方</th><th>最小反例</th><th>正解</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><strong>先關燈再回答</strong></td>
-          <td><code>n=<span class="nm">1</span></code>,燈 <code>(<span class="nm">0,0</span>)</code>,查 <code>(<span class="nm">0,0</span>)</code> → 得 <code>[<span class="nm">0</span>]</code></td>
-          <td><code>[<span class="nm">1</span>]</code>:回答一定要寫在 3×3 迴圈之前</td>
-        </tr>
-        <tr>
-          <td><strong>沒有去重</strong></td>
-          <td><code>n=<span class="nm">1</span></code>,燈 <code>(<span class="nm">0,0</span>)</code> 兩次,查 <code>(<span class="nm">0,0</span>)</code> 兩次 → 得 <code>[<span class="nm">1,1</span>]</code></td>
-          <td><code>[<span class="nm">1,0</span>]</code>:計數加了 2 卻只會扣 1</td>
-        </tr>
-        <tr>
-          <td><strong><code>col[nr]--</code> 寫錯</strong></td>
-          <td><code>n=<span class="nm">2</span></code>,燈 <code>(<span class="nm">1,0</span>)</code>,查 <code>(<span class="nm">0,0</span>)</code> 兩次 → 得 <code>[<span class="nm">1,1</span>]</code></td>
-          <td><code>[<span class="nm">1,0</span>]</code>:行要用 <code>nc</code></td>
-        </tr>
-        <tr>
-          <td><strong>迴圈寫成 <code>dr &lt; <span class="nm">1</span></code></strong></td>
-          <td><code>n=<span class="nm">2</span></code>,燈 <code>(<span class="nm">0,1</span>)</code>,查 <code>(<span class="nm">0,0</span>)</code> 兩次 → 得 <code>[<span class="nm">1,1</span>]</code></td>
-          <td><code>[<span class="nm">1,0</span>]</code>:右邊、下面的鄰居沒關到</td>
-        </tr>
-        <tr>
-          <td><strong>關燈後沒 <code>erase</code></strong></td>
-          <td><code>n=<span class="nm">3</span></code>,燈 <code>(<span class="nm">0,2</span>)</code>、<code>(<span class="nm">0,0</span>)</code>,查 <code>(<span class="nm">0,0</span>)</code> 三次 → 得 <code>[<span class="nm">1,1,0</span>]</code></td>
-          <td><code>[<span class="nm">1,1,1</span>]</code>:同一盞燈被重複扣,把 <code>(<span class="nm">0,2</span>)</code> 的份也扣掉了</td>
-        </tr>
-        <tr>
-          <td><strong>存 0/1 不存數量</strong></td>
-          <td><code>n=<span class="nm">3</span></code>,燈 <code>(<span class="nm">0,2</span>)</code>、<code>(<span class="nm">0,0</span>)</code>,查 <code>(<span class="nm">0,0</span>)</code> 兩次 → 得 <code>[<span class="nm">1,0</span>]</code></td>
-          <td><code>[<span class="nm">1,1</span>]</code>:第 0 列還有 <code>(<span class="nm">0,2</span>)</code></td>
-        </tr>
-        <tr>
-          <td><strong>對角線正負號不一致</strong></td>
-          <td><code>n=<span class="nm">3</span></code>,燈 <code>(<span class="nm">1,2</span>)</code>,查 <code>(<span class="nm">0,1</span>)</code> → 得 <code>[<span class="nm">0</span>]</code></td>
-          <td><code>[<span class="nm">1</span>]</code>:插入和查詢都要用 <code>r - c</code></td>
-        </tr>
-        <tr>
-          <td><strong>開 <code>n</code> 大小的陣列</strong></td>
-          <td><code>n = 1e9</code> 時一條 <code>vector&lt;<span class="kw2">int</span>&gt;</code> 就約 4 GB</td>
-          <td>用 <code>unordered_map</code>,只記有燈的線</td>
-        </tr>
-      </tbody>
-    </table></div>
-
-    <div class="sc-insight">
-      反過來,把 <code>row[r] &gt; <span class="nm">0</span></code> 改成只寫 <code>row[r]</code>(非零就算亮)<strong>測了 <code><span class="nm">9776534</span></code> 組都不會錯</strong>:
-      <code>lamp</code> 保證每盞燈先加後扣、最多扣一次,計數永遠不會變負。寫 <code>&gt; <span class="nm">0</span></code> 只是比較好讀。
-    </div>
-  </section>
-
-  <!-- ════════════ 4 · 細節走讀 ════════════ -->
-  <section class="sc-section">
-    <div class="sc-section__head">
-      <span class="sc-section__num">4</span>
-      <h2 class="sc-section__title">細節走讀<span class="sc-section__title-en">// WALKTHROUGH</span></h2>
-    </div>
-
-    <div class="sc-trace"><span class="sc-trace__head">// SETUP: n=5,燈 (0,0)、(0,4)</span>
-開燈 (0,0)
-  row={0:1}  col={0:1}
-  diag1={0:1}  diag2={0:1}
-開燈 (0,4)
-  row={0:2}
-  col={0:1, 4:1}
-  diag1={0:1, 4:1}
-  diag2={-4:1, 0:1}
-<span class="sc-trace__out">row[0] = 2(兩盞燈同在第 0 列)</span></div>
-
-    <div class="sc-trace"><span class="sc-trace__head">// QUERY 1: (0,4)</span>
-讀 row[0]=2 &gt; 0
-  → || 短路 → 答 1
-關 3×3:erase (0,4)
-  row[0]    2→1
-  col[4]    1→0
-  diag1[4]  1→0
-  diag2[-4] 1→0
-<span class="sc-trace__out">ans = [1]
-row[0]=1,第 0 列仍亮</span></div>
-
-    <div class="sc-trace"><span class="sc-trace__head">// QUERY 2: (0,1)</span>
-讀 row[0]=1 &gt; 0
-  → 短路 → 答 1
-關 3×3:erase (0,0)
-  四個 map 各 1→0
-<span class="sc-trace__out">ans = [1, 1]
-答案在關燈前就決定了</span></div>
-
-    <div class="sc-trace"><span class="sc-trace__head">// QUERY 3: (1,4)</span>
-讀 row[1]=0    (新增)
-   col[4]=0
-   diag1[5]=0  (新增)
-   diag2[-3]=0 (新增)
-→ 都不 &gt; 0 → 答 0
-lamp 已空,不用關燈
-<span class="sc-trace__out">ans = [1, 1, 0]</span></div>
-
-    <div class="sc-insight">
-      前兩次查詢只讀了 <code>row[<span class="nm">0</span>]</code> 就停 —— <code>||</code> 遇到第一個成立的條件就不往下算。
-      第三次四個都讀,其中三個 key 原本不在 map 裡,被 <code>[]</code> 新增成 0。這個寫法正確,但每次「查不到」都會讓 map 多一筆,這就是第 2 節記憶體有一半是 0 的原因。
-    </div>
+    <div class="pk-aside">小提醒：另外幾種寫法在同一批輸入也都找得到反例——<span class="pk__nw"><code>col[nr]--</code>（應為 <code>nc</code>）</span>、<span class="pk__nw"><code>dr &lt; <span class="nm">1</span></code> 漏掉下方鄰格</span>、<span class="pk__nw">關燈後沒 <code>erase</code>（同一盞被重複扣）</span>、<span class="pk__nw">對角線只有一處寫成 <code>c − r</code></span>、<span class="pk__nw">條件寫成 <code>&amp;&amp;</code>。</span><span class="pk__nw"><code>row[r] &gt; <span class="nm">0</span></code> 改成只寫 <code>row[r]</code></span> <span class="pk__nw">不會錯</span>：計數實測從來沒有變負。<code>operator[]</code> 讀取會把不存在的 key 插成 0，<span class="pk__nw"><code>2e4</code> 個查詢後每個 map 約變成兩倍大</span>（<code><span class="nm">20000</span></code> → <span class="pk__nw">約 <code><span class="nm">40000</span></code></span>），答案不受影響。</div>
   </section>
 
   <!-- ── pager ── -->
