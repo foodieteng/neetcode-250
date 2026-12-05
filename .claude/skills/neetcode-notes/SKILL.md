@@ -217,7 +217,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    python3 scripts/format_code.py            # fixes indentation of every <pre class="sc-code"> / <pre class="tcode">
    python3 scripts/format_code.py --check    # must end with "0 block(s) need fixing, 0 skipped"
    ```
-   Then flip status to `'done'` in `PROBLEMS` and run `python3 scripts/generate_chapters.py`. If it reports `SKIPPED`, fix that block by hand (usually a stray tag inside `<pre>`), don't ignore it.
+   Then flip status to `'done'` in `PROBLEMS` and run `python3 scripts/generate_chapters.py` **and `python3 scripts/build_rating_page.py`** (rating.html links a problem's notes only after it is rebuilt — skipping it leaves the 筆記 column at —). If it reports `SKIPPED`, fix that block by hand (usually a stray tag inside `<pre>`), don't ignore it.
 
 9. **Commit:**
    ```
@@ -453,6 +453,7 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 ```bash
 python3 scripts/format_code.py
 python3 scripts/generate_chapters.py
+python3 scripts/build_rating_page.py
 git add -A
 git commit -m "feat(<NN>/P<num>): <Title> — <one-line summary>"
 ```
