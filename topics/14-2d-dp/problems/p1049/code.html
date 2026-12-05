@@ -7,9 +7,10 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap" />
 
   <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/pitfall-sketch.css" />
 </head>
 <body class="study-card">
 
@@ -140,52 +141,70 @@
     </div>
   </section>
 
-  <!-- ════════════ 4 · 陷阱 ════════════ -->
+  <!-- ════════════ 4 · 陷阱圖解 ════════════ -->
   <section class="sc-section">
     <div class="sc-section__head">
       <span class="sc-section__num">4</span>
-      <h2 class="sc-section__title">邊界與陷阱<span class="sc-section__title-en">// PITFALLS</span></h2>
+      <h2 class="sc-section__title">陷阱圖解<span class="sc-section__title-en">// PITFALLS</span></h2>
     </div>
 
-    <table class="sc-table">
-      <thead><tr><th>陷阱</th><th>後果</th><th>正解</th></tr></thead>
-      <tbody>
-        <tr><td>當成貪心模擬遊戲</td><td class="fail">每次撞最大兩顆 → 不一定最優</td><td>轉成子集和 DP</td></tr>
-        <tr><td>內層由小到大掃</td><td class="fail">石頭被重複用(變完全背包)</td><td>由大到小(0/1,各一次)</td></tr>
-        <tr><td>回傳 <code>best</code> 本身</td><td class="fail">那是一堆的和,不是差</td><td>差 = <code>total − <span class="nm">2</span>·best</code></td></tr>
-        <tr><td><code>target = total/<span class="nm">2</span></code> 取整</td><td class="fail">以為漏了 total 奇數的情況</td><td>沒問題:找 ≤ ⌊total/2⌋ 最大即可</td></tr>
-      </tbody>
-    </table>
+    <div class="pk-list">
 
-    <p style="margin-top:10px;font-size:13px;color:#4a4a44;">
-      註:<code>total</code> 為奇數時,兩堆最接近也差 1;<code>best ≤ ⌊total/<span class="nm">2</span>⌋</code>,<code>total − <span class="nm">2</span>·best ≥ <span class="nm">1</span></code>,公式自動涵蓋,不必特判。
-    </p>
-  </section>
+      <div class="pk">
+        <div class="pk__title"><span class="pk__no">陷阱 1 ·</span>當成貪心模擬遊戲</div>
+        <div class="pk__case">最小反例 <mark>stones = [2, 2, 2, 3, 3]</mark></div>
+        <div class="pk__row">
+          <span class="pk__tag pk__red">貪心 ✗</span>
+          <span><span class="pk__nw">撞 3、3 → 抵銷；</span><span class="pk__nw">撞 2、2 → 抵銷；</span><span class="pk__red pk__nw">剩下一顆 2</span></span>
+        </div>
+        <div class="pk__row">
+          <span class="pk__tag pk__ok">分兩堆 ✓</span>
+          <span class="pk__piles"><span class="pk__pile">2 + 2 + 2 = 6</span><span class="pk__pile">3 + 3 = 6</span><span class="pk__blue">一樣重 → 差 0</span></span>
+        </div>
+        <div class="pk__p">撞石頭其實就是<mark>把石頭分成兩堆，<span class="pk__nw">求兩堆的最小差</span></mark>，所以要用<span class="pk__nw">子集和 DP</span>。</div>
+        <div class="pk__score"><span>貪心得到 <b class="pk__red"><span class="pk__circ">2</span></b></span><span>正解 <b class="pk__ok">0</b></span></div>
+      </div>
 
-  <!-- ════════════ 5 · 細節走讀 ════════════ -->
-  <section class="sc-section">
-    <div class="sc-section__head">
-      <span class="sc-section__num">5</span>
-      <h2 class="sc-section__title">細節走讀<span class="sc-section__title-en">// WALKTHROUGH</span></h2>
+      <div class="pk">
+        <div class="pk__title"><span class="pk__no">陷阱 2 ·</span>內層由小到大掃</div>
+        <div class="pk__diff">
+          <div class="pk__del">for (int i = stone; i &lt;= target; i++)</div>
+          <div class="pk__add">for (int i = target; i &gt;= stone; i--)<span class="pk__hint">← 0/1 背包要倒著掃</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><mark>stones = [1, 3]</mark>，</span><span class="pk__nw">target = 2</span>。<span class="pk__nw">放進石頭 1 之後的 dp：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag"></span><span class="pk__cells"><span class="pk__idx">0</span><span class="pk__idx">1</span><span class="pk__idx">2</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__ok">倒著掃 ✓</span><span class="pk__cells"><span class="pk__cell pk__cell--on">T</span><span class="pk__cell pk__cell--on">T</span><span class="pk__cell">F</span></span></div>
+          <div class="pk__row pk__row--arrow">
+            <span class="pk__tag pk__red">正著掃 ✗</span>
+            <span class="pk__cells">
+              <span class="pk__cell pk__cell--on">T</span><span class="pk__cell pk__cell--on">T</span><span class="pk__cell pk__cell--bad">T</span>
+              <svg class="pk__arrow" width="100%" height="30" viewBox="0 0 128 30" preserveAspectRatio="none" aria-hidden="true"><path d="M64 26 C 71 4, 99 2, 106 22" fill="none" stroke="#cf3535" stroke-width="2.2" stroke-linecap="round"/><path d="M100 17 L107 24 L109 15" fill="none" stroke="#cf3535" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="pk__note pk__red">dp[2] 讀到「剛剛才變成 T」的 dp[1]<br>→ 石頭 1 被<mark>用了兩次</mark></span>
+          </div>
+        </div>
+        <div class="pk__score"><span>正著掃得到 <b class="pk__red"><span class="pk__circ">0</span></b></span><span>正解 <b class="pk__ok">2</b></span></div>
+      </div>
+
+      <div class="pk">
+        <div class="pk__title"><span class="pk__no">陷阱 3 ·</span>回傳 <code>best</code> 本身</div>
+        <div class="pk__diff">
+          <div class="pk__del">return best;</div>
+          <div class="pk__add">return total - 2 * best;<span class="pk__hint">← 要的是兩堆的差</span></div>
+        </div>
+        <div class="pk__case">反例 <span class="pk__nw"><mark>stones = [2, 3, 4]</mark>，</span><span class="pk__nw">total = 9</span>，<span class="pk__nw">best = 4</span>：</div>
+        <div class="pk__row">
+          <span class="pk__tag pk__blue">兩堆</span>
+          <span class="pk__piles"><span class="pk__pile">4</span><span>和</span><span class="pk__pile">2 + 3 = 5</span><span class="pk__blue">差 = 9 − 2 × 4 = 1</span></span>
+        </div>
+        <div class="pk__p"><code>best</code> 只是<mark>較小那一堆的重量</mark>，<span class="pk__nw">另一堆是</span> <code>total − best</code>。</div>
+        <div class="pk__score"><span>回傳 <code>best</code> 得到 <b class="pk__red"><span class="pk__circ">4</span></b></span><span>正解 <b class="pk__ok">1</b></span></div>
+      </div>
+
     </div>
 
-    <div class="sc-trace"><span class="sc-trace__head">// stones=[2,3,4], total=9, target=4</span>
-可達子集和(≤4):
-放 2 → {0,2}
-放 3 → {0,2,3}      (2+3=5 &gt; 4,略過)
-放 4 → {0,2,3,4}
-best = 4(子集 {4})
-<span class="sc-trace__out">answer = 9 − 2×4 = 1</span></div>
-
-    <div class="sc-trace"><span class="sc-trace__head">// 對照 ± 分堆:[2,3,4]</span>
-一堆 {4}=4、另一堆 {2,3}=5 → 差 |5−4| = 1
-或 +2+3−4 = 1、−2−3+4 = -1 → |.| = 1
-best 就是那個較小堆的和(4),差 = total − 2·best</div>
-
-    <div class="sc-trace"><span class="sc-trace__head">// LeetCode 範例 [2,7,4,1,8,1] → 1</span>
-total=23, target=11
-best = 11(如 2+8+1 或 7+4)
-<span class="sc-trace__out">answer = 23 − 22 = 1</span></div>
+    <div class="pk-aside">小提醒：<code>target = total / <span class="nm">2</span></code> <span class="pk__nw">向下取整</span><span class="pk__nw">不是 bug</span>。<code>total</code> <span class="pk__nw">是奇數時，</span><span class="pk__nw">兩堆最接近</span><span class="pk__nw">也差 1</span>，<span class="pk__nw">公式 <code>total − <span class="nm">2</span>·best</code></span> <span class="pk__nw">會自動算出來，</span><span class="pk__nw">不必特判。</span></div>
   </section>
 
   <!-- ── pager ── -->
