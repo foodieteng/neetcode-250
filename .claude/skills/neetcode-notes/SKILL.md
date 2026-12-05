@@ -65,10 +65,10 @@ Runs first and blocks everything else, because every page quotes its numbers. Th
 ## 對拍          <N> 組,不一致 <M>   [reference used]
 ## 變體反例      <變體名>:失敗 <k>/<N>,最小反例 <input> → <got>(正解 <exp>)
 ## 極端          <case> → <observed value>
-## Trace         <the exact step-by-step the animation and 走讀 must both use>
+## Trace         <the exact step-by-step the animation, mock and exam must all use>
 ```
 
-**Downstream pages may only quote this sheet. They may not derive a number themselves.** That single rule is what keeps the animation, the `細節走讀`, the mock's dry-run table, and the `範例 Trace` from drifting apart. If a page wants a number that isn't on the sheet, go get it verified — don't reason it out.
+**Downstream pages may only quote this sheet. They may not derive a number themselves.** That single rule is what keeps the animation, the `陷阱圖解` cards, the mock's dry-run table, and the review exam from drifting apart. If a page wants a number that isn't on the sheet, go get it verified — don't reason it out.
 
 ### PHASE B · 產出(fan out 2 agents, after the sheet exists)
 
@@ -345,10 +345,39 @@ Pager: PREV disabled / NEXT → `code.html`.
 
 ### PAGE 2 · `code.html` — Code + Complexity
 
-1. **完整實作** · `.sc-codewindow` (macOS chrome + `<pid>.cpp` tab + `C++17` label) containing `<pre class="sc-code">` with **manual token spans** — `<span class="k">` keyword, `<span class="t">` type, `<span class="f">` function, `<span class="s">` string, `<span class="n">` number, `<span class="c">` comment, `<span class="p">` punctuation. **Never use Prism + `language-cpp`** — token classes are pre-styled by `study-card.css`.
+**Canonical example: `topics/14-2d-dp/problems/p1049/code.html` — read it and mirror it.**
+
+1. **完整實作** · `.sc-codewindow` (macOS chrome + `<pid>.cpp` tab + `C++17` label) containing `<pre class="sc-code">` with **manual token spans** — `<span class="k">` keyword, `<span class="t">` type, `<span class="f">` function, `<span class="s">` string, `<span class="n">` number, `<span class="c">` comment, `<span class="p">` punctuation. **Never use Prism + `language-cpp`** — token classes are pre-styled by `study-card.css`. Below it: one explanatory paragraph, the 🎧 mock link and `<audio>`. A second write-up (e.g. bitset) gets its own section with its own code window.
 2. **複雜度分析** · per-step cost table → `.sc-formula` → summary `.sc-table`.
-3. **邊界與陷阱** · `.sc-table` of named pitfalls + fixes.
-4. **細節走讀** · `.sc-trace` blocks, each starting `<span class="sc-trace__head">// <PHASE>: <name></span>`. Never add `language-cpp` to a trace block.
+3. **陷阱圖解** `// PITFALLS` · 錯誤對照卡,**取代舊的「邊界與陷阱」表格和「細節走讀」**(正確流程交給概念頁動畫,這裡不再重複列 trace)。
+
+   **Look(使用者 2026-12-05 比較 8 種「方格 × 字體 × 框線」組合後定稿為學習卡版,不要自行改成方格或手寫):** 白紙、1px 墨線框、2px 圓角,左上角等寬小標籤 `PITFALL n`(和 `.sc-formula` 的 FORMULA 同一種做法)。內文 Noto Sans TC,程式碼和數字 JetBrains Mono。`<head>` 在 `study-card.css` 之後加 `<link rel="stylesheet" href="../../../../assets/css/pitfall-card.css" />`。
+
+   ```html
+   <div class="pk-list">
+     <div class="pk" data-n="1">
+       <div class="pk__title">陷阱名稱(14px 粗體)</div>
+       <div class="pk__diff">                                  <!-- 錯誤行 → 正確行 -->
+         <div class="pk__del">錯誤那一行</div>
+         <div class="pk__add">正確那一行<span class="pk__hint">← 一句為什麼</span></div>
+       </div>
+       <div class="pk__case">最小反例 <code>stones = [<span class="nm">1</span>, <span class="nm">3</span>]</code>…</div>
+       <!-- 一張小圖,二選一:
+            格子圖 .pk__grid > .pk__row(.pk__tag + .pk__cells > .pk__idx / .pk__cell[--on|--bad])
+                   走歪那一列加 .pk__row--arrow,內放 svg.pk__arrow(紅色弧線指向錯的格子)+ .pk__note
+            分堆圖 .pk__row > .pk__tag + .pk__piles > .pk__pile -->
+       <div class="pk__p">一句結論,關鍵詞用 <strong></div>
+       <div class="pk__score"><span>錯誤版本得到 <b class="pk__red"><span class="pk__circ">0</span></b></span><span>正解 <b class="pk__ok">2</b></span></div>
+     </div>
+   </div>
+   <div class="pk-aside">小提醒:不是 bug、但常被懷疑的地方,一兩句帶過。</div>
+   ```
+
+   - **最多 3 張卡**,只挑真的會寫錯、而且反例夠小、畫得出來的陷阱。其他的一律進 `.pk-aside`,不做表格。
+   - 反例、錯誤版本得到的值、正解、格子內容,**全部來自 PHASE A2 的 fact sheet**(最小反例 + 錯誤版本實際輸出)。卡上寫「最小反例」時必須是窮舉出來的最小;不是最小就只寫「反例」。
+   - 寫法和其他節一致:變數、陣列、算式一律 `<code>`,code 裡的數字包 `.nm`;強調用 `<strong>`,**不要 `<mark>`**;顏色只用 `--sc-fail` / `--sc-pass` / `--sc-ink*`,不要新增別的藍色。
+   - 中文詞和短算式不可以被拆到兩行:用 `<span class="pk__nw">` 包住(`target = 2`、「子集和 DP」這類)。380px 以下 `.pk__diff` 會自動換行並縮排,不用另外處理。
+   - PHASE D 必量:940 / 390 / 360 / 320 寬,`.pk__diff` scrollWidth ≤ clientWidth、元素不超出卡片內容區、三張卡分數列各在同一行、格子編號對齊格子、陷阱卡和 `.sc-formula` 並排看起來是同一套風格。
 
 Pager: PREV → `index.html` / NEXT → `review.html`.
 
