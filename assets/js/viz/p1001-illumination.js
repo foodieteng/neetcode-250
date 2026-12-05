@@ -49,8 +49,8 @@
       if (st[t][k] > 0) { lit = 1; break; }
     }
     st.ans.push(lit);
-    snap({ phase: 1, qi, q: [r, c], chk: read, created, text: cue('查詢 ' + (qi + 1) + ' (' + r + ',' + c + ') · ① 先問') + '藍色虛線是這格的 4 條線。照 ' + nw('||') + ' 的順序讀:' + parts.join('、') + '。' +
-      (lit ? (read.length < 4 ? '第一個就 > 0(綠色),' + nw('||') + ' 短路,後面不讀 → ' : '讀到 > 0(綠色)→ ') + nw('答 <mark>1</mark>') + '。'
+    snap({ phase: 1, qi, q: [r, c], chk: read, created, text: cue('查詢 ' + (qi + 1) + ' (' + r + ',' + c + ') · ① 先問') + '藍色虛線是這格的 4 條線。照 ' + '<code>||</code>' + ' 的順序讀:' + parts.join('、') + '。' +
+      (lit ? (read.length < 4 ? '第一個就 > 0(綠色),' + '<code>||</code>' + ' 短路,後面不讀 → ' : '讀到 > 0(綠色)→ ') + nw('答 <mark>1</mark>') + '。'
            : nw('四個都是 0') + '(紅色)→ ' + nw('答 <mark>0</mark>') + '。') +
       (created.length ? '原本不在 map 裡的 key 被 ' + nw('[ ]') + ' 新增成 0(紅虛線)。' : '') +
       (qi === 1 ? '照亮它的 (0,0) 等等會被關掉,但答案已先決定。' : '') });
