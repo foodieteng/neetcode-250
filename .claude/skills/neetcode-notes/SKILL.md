@@ -15,7 +15,7 @@ topics/<NN>-<slug>/
 └── problems/<pXXX>/
     ├── index.html              # PAGE 1 · Concept (題意 + algo + viz)
     ├── code.html               # PAGE 2 · Code + Complexity
-    └── review.html             # PAGE 3 · Review (Q&A + worked trace)
+    └── review.html             # PAGE 3 · Review 段考卷(自動批改)
 ```
 
 `<pXXX>` is `p<leetcode-number>` — e.g. Two Sum (LeetCode #1) → `p1`, Longest Consecutive Sequence (#128) → `p128`.
@@ -87,7 +87,7 @@ Write `index.html` / `code.html` / `review.html` yourself, then flip status → 
 
 Everything rendered gets eyeballed by a **fresh `general-purpose` agent that did not build it** — the builder grading its own layout misses the same bugs twice. Hand the agent only the problem dir + this spec:
 
-- **Render every page it finds** (`index.html` / `code.html` / `review.html` / `mock.html`) full-page in headless Chrome: study-card pages at **940 and 390**, mock at **880 and 390**. Before shooting: review → click 全部展開; animation pages → click Next 2–3 times (mid-step is where overlaps hide); mock → confirm the sticky audio bar, then scroll mid-page and shoot again.
+- **Render every page it finds** (`index.html` / `code.html` / `review.html` / `mock.html`) full-page in headless Chrome: study-card pages at **940 and 390**, mock at **880 and 390**. Before shooting: review → shoot once as-is, then answer a few questions wrong and click 交卷 and shoot again; animation pages → click Next 2–3 times (mid-step is where overlaps hide); mock → confirm the sticky audio bar, then scroll mid-page and shoot again.
 - **LOOK at every screenshot** and flag: clipped or overlapping text, elements touching (<12px), horizontal page overflow (`scrollWidth` at 390 may be up to 395 — the site-wide baseline; flag only >395), canvas cut off, sticky bar covering content, table columns crushed into vertical letter-stacks, code escaping its box, beige chip backgrounds that should not exist (printed-ink rule).
 - **Report per page × width: `PASS` or the exact issue + a cropped screenshot path.** No "looks fine" without listing what it rendered.
 
@@ -347,19 +347,38 @@ Pager: PREV disabled / NEXT → `code.html`.
 
 Pager: PREV → `index.html` / NEXT → `review.html`.
 
-### PAGE 3 · `review.html` — Review 複習考卷(exam paper)
+### PAGE 3 · `review.html` — Review 複習考卷(段考卷版)
 
-Components (`.xp-*`, `.xq*`) live in `study-card.css` — 定稿「C-2 藍圖框 × VS Code Light+」: steel (`--sc-steel`) 題章/卡框/解答橫條;**考卷 = 白紙**(考卷頭、題卡、卡內 insight/表格全是 `#fff`,米黃只留在頁面桌面);行內 `code` 用全站統一的 printed-ink 印字(見 palette 一節)。**排版寧鬆勿擠**:題卡間 20px、題目 15/18、答案 17/18、行高 ≥ 2,元件間距已在 CSS 裡,不要在頁內用 style 縮小。
+**Canonical example: `topics/04-stack/problems/p739/review.html` — read it and mirror it.** The page keeps the study-card chrome (`.sc-topnav`、`.sc-mast`(subtitle `// REVIEW · 複習考卷 · 寫完交卷自動批改`)、`.sc-pageind`、`.sc-mast__rule`、`.sc-pager`、`.sc-summary-bar`)。Between the rule and the pager there is **one** exam sheet `<div class="ep">`(`assets/css/exam-paper.css` + `assets/js/exam-paper.js`):白紙段考卷 × 方格筆記本配色 × 霞鶩文楷手寫字。
 
-1. **考卷頭** · `.xp-strip`:單元/範圍/共 N 題/滿分 100 + 建議時間 + NAME/SCORE 填空線;其後 `.xp-tools` 全部展開/收合按鈕(頁尾 ~8 行 script)。
-2. **PART A · 觀念題** · 5 題 × 10 分。每題一張 `.xq`:`.xq__head`(`.xq__no` 題章 + `.xq__pts` 配分)→ `.xq__body` 題目 → `<details class="xq__ans">`「// 解答與說明 · ANSWER」下拉 → `.xq__ansbody`:一句粗體主張 → 空行 → 理由與反例,數字只引 PHASE A fact sheet。
-3. **PART B · 手走模擬** · 1 題 × 10 分:答案內放對照 `.sc-trace`(照程式 vs 錯誤走法,各以 `// OUTPUT` 結尾)+ `.sc-insight` 收尾。
-4. **PART C · 應用題** · 3 題 × 12–14 分;全卷配分合計 100。
-5. **考後重點** · 一張收合卡:六句話 `.sc-table`。
+**Look(使用者定稿,不要自行更改):**
+- 紙張純白、**不要方格**;外框 1px `#d3d1c7`、圓角 12px。最左邊虛線裝訂線 + 直寫「裝訂線內請勿作答」。
+- 整張用 `LXGW WenKai TC`,只有程式碼用 `JetBrains Mono`(行內 code 藍 `#185fa5`)。
+- 卷頭:`.ep-ttl`「演算法複習測驗・<分類> 單元」、`.ep-sub`「<Pattern> —— <span class="lc">LeetCode N</span>　<English title>」、`.ep-info` 四格表(範圍|座號 = 題號|建議時間|得分,得分格內放 `<span id="ep-score">`)。表格線淡灰,不要黑線。
+- 大題 `.ep-sec`:`<b>一、單選題</b>`(紅色底線)+ `<small>` 灰色配分。
+- 選擇題:題號前的作答括號 `(<span class="ep-pa" id="ep-p-qN"></span>) <b>N.</b>`(題號藍色);選項 `.ep-opts`(短 4 欄、`.three` 3 欄、`.two` 2 欄),字母灰色;關鍵詞用 `<mark>` 黃色螢光。
+- 使用者作答一律紅色手寫字(括號、填空、問答);被選的選項變紅加底線。
 
-答案一律內嵌在各題的 `<details>` 裡 — 不再有 `.answer-divider` / 頁尾 ANSWERS 區。題目和答案裡引用別題一律寫「第 N 題」,不寫 Q2 / A3 / App 1;概念頁、程式碼頁指向考卷時寫「複習頁第 N 題」。
-An old-format review page (Q/App blocks + `// ANSWERS` band) converts with `python3 scripts/review_to_exam.py <review.html>` — handles all five legacy label formats, renumbers references, fixes the "N + M QUESTIONS" badge; idempotent (skips pages that already have `.xp-strip`).
+**Five sections, 100 points**(配分可微調,但總分 100):
+
+| 大題 | 內容 | 標記 |
+|---|---|---|
+| 一、單選題 | 4 題 × 6 分:複雜度訊號、分類、關鍵設計(存什麼／怎麼排序…)、一題變形應用(更冷/更小/改回傳索引…) | `.ep-q[data-q][data-no][data-ans][data-pts]` |
+| 二、動畫觀察題 | 1 題 × 6 分:看動畫回答**不變量或關鍵行為** | 同上 + `.ep-viz` |
+| 三、填充題 | 6 格 × 5 分:複雜度推演 + 手算結果(數字只引 PHASE A fact sheet) | `input.bl[data-ans][data-pts]` |
+| 四、問答題 | 20 分:正確性證明(反證/交換論證/不變量…),橫線作答區 `textarea.lined`,交卷後顯示參考答案自評 | — |
+| 五、程式除錯 | 2 格 × 10 分:使用者解法的**一行**改成 PHASE A2 找到的真實錯誤變體(`>`→`>=`、少 `+1`…),問「第 ⑦ 行,應改為 ⑧」 | `input.bl[data-ans]` / `input.bl[data-re][data-show]` |
+
+- 每題(或每組填空)後面放 `<details class="ep-ans"><summary>解答與說明</summary><div class="ep-ans__body">…</div></details>`;交卷前隱藏,交卷後全部展開。解答第一句是粗體(紅)答案,接著理由;除錯題要附最小反例和 A2 的「失敗筆數 / 總組數」。
+- 填空 `data-ans` 用 `|` 列可接受的寫法(比對前去空白、轉小寫、全形轉半形、× → *);開放寫法用 `data-re`,並用 `data-show` 給批改時顯示的正解。
+- `<div class="ep-note">` 說明「自動批改 80 分,問答題 20 分自評」;`.ep-foot` 放 `.ep-err`、`.ep-btn--redo`「重寫一次」、`.ep-btn--sub`「交卷 ↗」。
+- **動畫觀察題** · `.ep-viz` 虛線圓角卡:`.ep-viz__ttl` → `.ep-viz__cvwrap > canvas#ep-viz-canvas` → `.ep-viz__ctl`(`#ep-viz-reset/prev/play/next` + `#ep-viz-step`)→ `#ep-viz-label`。JS 寫在 `assets/js/viz/<pid>-exam.js`,**用 `_gridpaper.js` 的 GP 工具**(手寫字、圓角格子、紅底線小標題),canvas 透明疊在白底上;邏輯寬 500,依寬度等比縮放(手機 `min-width:460px` 橫向捲動)。配色:目前處理 紅(`redBg` + 紅粗框)、在資料結構裡 藍(`blueBg`/`blue`)、這一步剛填入 黃(`marker`)、還沒填 虛線 + `·`。說明區第一行 `.cue`(紅底線),結果用 `<mark>`。steps[] 由 JS 跑使用者的解法產生,範例和 PHASE A 的 Trace 相同。
+- Scripts at the end of `<body>`:`_gridpaper.js` → `<pid>-exam.js` → `exam-paper.js`。`<head>` 的 Google Fonts 要加 `LXGW+WenKai+TC:wght@400;700`,並在 `study-card.css` 之後載入 `exam-paper.css`。
+- PHASE D:review 頁要拍兩次 —— 交卷前(動畫按 Next 幾步)和**故意答錯幾題後交卷**(檢查 ✓/✗、得分、展開的解答)。
+
 Pager: PREV → `code.html` / NEXT → `../../index.html` ("↑ 回 <NN> 分類").
+
+> 舊版考卷(`.xp-strip` + `.xq` 題卡 + PART A/B/C)仍留在其他題目上;只有新做的題目用段考卷版。使用者要求時才轉換舊題,轉換時題目要重新出(動畫、填充、除錯),不能只換 CSS。
 
 ## Required `<head>` includes per page (study-card variant)
 
@@ -440,7 +459,7 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 ## Common pitfalls (memorize)
 
 1. **Trace blocks must not have `language-cpp`** — trace text has Chinese + arrows.
-2. **No "Variants / 延伸題" section** — they belong in the 考卷's PART C 應用題.
+2. **No "Variants / 延伸題" section** — they belong in the 考卷 (一、單選題 的變形應用題).
 3. **New animations use the grid-paper theme** (transparent canvas over the card's CSS grid, rounded cells, handwritten labels) — not dark outlined cells.
 4. **Re-run the generator** after any change to `PROBLEMS` / `CHAPTERS` — sidebars desync silently otherwise.
 5. **Never ship unverified or mis-indented C++** (steps 4 & 8); no dead placeholder lines; `// OUTPUT` must match the verified binary.
