@@ -83,13 +83,18 @@ These two touch disjoint files and neither reads the other's output, so they par
 
 Write `index.html` / `code.html` / `review.html` yourself, then flip status → `generate_chapters.py` → commit.
 
-### PHASE D · 版面抽查(1 agent, after C — blocks the commit)
+### PHASE D · 版面抽查(1 agent, after C — blocks the commit **and every push**)
+
+> 🔒 **沒有 fresh subagent review PASS,就不准 push。** 這條適用於**每一次** push:新題目、使用者回報問題後的修正、只改一個 class 的小修都一樣。流程固定是「修改 → 開新的 subagent 跑 PHASE D(至少涵蓋改到的頁面)→ PASS → commit → push」。主線程自己截圖看過不算 review。
+> 實際教訓(P1015):PHASE D 只量了溢出,沒發現第 2 節三張卡片用了 CSS 沒定義的 `sc-ko__card`,整節變成純文字就上線了;使用者回報後的修正又沒經過 review 就直接 push。
 
 Everything rendered gets eyeballed by a **fresh `general-purpose` agent that did not build it** — the builder grading its own layout misses the same bugs twice. Hand the agent only the problem dir + this spec:
 
+- **先跑 class 檢查(機械式,必須 0):** `python3 scripts/check_classes.py topics/<NN>-<slug>/problems/<pXXX>/*.html`,結尾要是 `0 page(s) with undefined classes`。class 沒定義 = 那個元件沒套到樣式,會變成純文字。
+- **逐節和範本頁對照(要開兩張截圖並排看):** 每個 section 的元件都要長得和範本一樣 —— `.sc-ko` 對照 `topics/04-stack/problems/p155/index.html`(A/B/C 徽章、灰色刪除線淘汰卡、紅框採用卡)、段考卷對照 `p739/review.html`。任何一節看起來像「沒排版的純文字」就是 FAIL,即使沒有溢出。
 - **Render every page it finds** (`index.html` / `code.html` / `review.html` / `mock.html`) full-page in headless Chrome: study-card pages at **940 and 390**, mock at **880 and 390**. Before shooting: review → shoot once as-is, then answer a few questions wrong and click 交卷 and shoot again; animation pages → click Next 2–3 times (mid-step is where overlaps hide); mock → confirm the sticky audio bar, then scroll mid-page and shoot again.
 - **LOOK at every screenshot** and flag: clipped or overlapping text, elements touching (<12px), horizontal page overflow (`scrollWidth` at 390 may be up to 395 — the site-wide baseline; flag only >395), canvas cut off, sticky bar covering content, table columns crushed into vertical letter-stacks, code escaping its box, beige chip backgrounds that should not exist (printed-ink rule).
-- **Report per page × width: `PASS` or the exact issue + a cropped screenshot path.** No "looks fine" without listing what it rendered.
+- **Report per page × width: `PASS` or the exact issue + a cropped screenshot path.** No "looks fine" without listing what it rendered. 報告要附 `check_classes.py` 的輸出,以及每一節「和範本對照:一致 / 不一致」。
 
 Main thread fixes every flagged issue and re-runs PHASE D until all PASS — only then step 8 (flip status) and the commit.
 
@@ -225,7 +230,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    ```
    (e.g. `feat(01/P1): Two Sum — one-pass hash map`)
 
-10. **🚀 Push right away — no need to ask.** As soon as the commit is made, `git push origin HEAD` (use `git -c push.negotiate=true push` from a shallow clone). One problem = one commit = one push; when the user queues several problems, push each one as it lands so finished work is never stuck local. If the push is refused (403 / repo not attached to the session), attach the repo to the session first if a tool for that exists; otherwise fall back to sending the changed files with their repo paths (or a `git format-patch -1`), never ask for tokens.
+10. **🚀 Push right away — no need to ask(前提:PHASE D PASS).** 使用者回報問題後的修正也一樣:修完先開 fresh subagent review 改到的頁面,PASS 才 commit + push,不可以「先推再說」。 As soon as the commit is made, `git push origin HEAD` (use `git -c push.negotiate=true push` from a shallow clone). One problem = one commit = one push; when the user queues several problems, push each one as it lands so finished work is never stuck local. If the push is refused (403 / repo not attached to the session), attach the repo to the session first if a tool for that exists; otherwise fall back to sending the changed files with their repo paths (or a `git format-patch -1`), never ask for tokens.
 
 ## 🟦 方格筆記本動畫主題(Grid-paper theme — default for every animation)
 
