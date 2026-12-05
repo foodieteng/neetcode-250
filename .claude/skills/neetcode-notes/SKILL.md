@@ -367,7 +367,7 @@ Pager: PREV → `index.html` / NEXT → `review.html`.
 | 二、動畫觀察題 | 1 題 × 6 分:看動畫回答**不變量或關鍵行為** | 同上 + `.ep-viz` |
 | 三、填充題 | 6 格 × 5 分:複雜度推演 + 手算結果(數字只引 PHASE A fact sheet) | `input.bl[data-ans][data-pts]` |
 | 四、問答題 | 20 分:正確性證明(反證/交換論證/不變量…),橫線作答區 `textarea.lined`,交卷後顯示參考答案自評 | — |
-| 五、程式除錯 | 2 格 × 10 分:使用者解法的**一行**改成 PHASE A2 找到的真實錯誤變體(`>`→`>=`、少 `+1`…),問「第 ⑦ 行,應改為 ⑧」 | `input.bl[data-ans]` / `input.bl[data-re][data-show]` |
+| 五、程式除錯 | 2 格 × 10 分:使用者解法的**一行**改成 PHASE A2 找到的真實錯誤變體(`>`→`>=`、少 `+1`…),問「第 ⑦ 行,應改為 ⑧」 | `input.bl[data-ans]` / `input.bl[data-re][data-show]`(整行 for/if 敘述用 `class="bl l xl"`,260px 的 `.l` 會切掉結尾) |
 
 - 每題(或每組填空)後面放 `<details class="ep-ans"><summary>解答與說明</summary><div class="ep-ans__body">…</div></details>`;交卷前隱藏,交卷後全部展開。解答第一句是粗體(紅)答案,接著理由;除錯題要附最小反例和 A2 的「失敗筆數 / 總組數」。
 - 填空 `data-ans` 用 `|` 列可接受的寫法(比對前去空白、轉小寫、全形轉半形、× → *);開放寫法用 `data-re`,並用 `data-show` 給批改時顯示的正解。

@@ -342,6 +342,7 @@ PROBLEMS = {
         ('p50',  'Pow(x, n)',                                     'powx-n',                                        'med', 'todo'),
         ('p43',  'Multiply Strings',                              'multiply-strings',                              'med', 'todo'),
         ('p2013','Detect Squares',                                'detect-squares',                                'med', 'todo'),
+        ('p1015','Smallest Integer Divisible by K',               'smallest-integer-divisible-by-k',               'med', 'done'),
     ],
     '18': [  # Bit Manipulation
         ('p136', 'Single Number',               'single-number',               'easy','todo'),
