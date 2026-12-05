@@ -74,7 +74,7 @@ Runs first and blocks everything else, because every page quotes its numbers. Th
 
 | Agent | Owns |
 | --- | --- |
-| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` from the Trace section, then run the headless-Chrome screenshot loop itself (940 + 720, a mid-step and the final step) and **keep iterating until the layout passes**. Hand it Integration steps 5–6 + the Animation rules verbatim. Return the JS path + the widths/steps it verified. |
+| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) from the Trace section, then run the headless-Chrome screenshot loop itself (1280 / 940 / 720 / 600 / 390 / 360 / 320, every step) and **keep iterating until the layout passes**. Hand it Integration steps 5–6 + the Animation rules verbatim. Return the JS path + the widths/steps it verified. |
 | **B2 · mock + 語音** | Write the transcript directly as `mock.html` (the `leetcode-mock-png` dialogue spec + dark template, no PNG render), write `mock.script.json`, run `scripts/make_mock_audio.py` → `mock.mp3`, screenshot-check 880 + 390. Hand it the fact sheet + the exact C++ + Integration step 7 verbatim. |
 
 These two touch disjoint files and neither reads the other's output, so they parallelize cleanly.
@@ -144,12 +144,12 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    - The page's `// OUTPUT` trace block and any hand-trace must match what the verified binary actually prints.
 
 5. **If the algorithm benefits from animation**, write `assets/js/viz/<pid>-<algo>.js`. (Delegate to PHASE B1 — hand the agent this section verbatim plus step 6.) Reference `assets/js/viz/p114-lboard.js` / `p157-incexc.js` for the pattern:
-   - White paper background `#ffffff`
+   - **Theme: 方格筆記本 (grid-paper) — default for every new animation.** Files, markup, palette, responsive layout and clarity rules are in the **🟦 方格筆記本動畫主題** section below; start from `assets/js/viz/p1001-illumination.js`.
    - Step-by-step state machine driven by Reset / Prev / Play / Next
    - Single canvas per page; canvas + control IDs are `viz-canvas`, `viz-reset`, `viz-prev`, `viz-play`, `viz-next`, `viz-step`, `viz-label`
    - Live description via `<div class="sc-viz__label" id="viz-label">`
    - **🎬 ONE ANIMATION PER WRITE-UP (required).** If the problem has N distinct solution write-ups (e.g. DFS vs BFS, or Union-Find vs Dijkstra vs binary-search), the Concept page's 動畫演示 section must contain **N animations — one per approach**, each showing that approach's own mechanic (not the same animation reused). Give each its own prefixed IDs (`va-*`, `vb-*`, `vc-*` …), one `.sc-viz` block per approach, and load one JS file per approach. Same rule for base+general (`vb-*` / `vg-*`). Every canvas + control set must use a unique prefix so the instances don't collide.
-   - **📱 MOBILE (required).** Every `<canvas>` ships inside `.sc-viz__cvwrap`, designed against the 620px floor — snippet and full rule in **Animation rules #7**.
+   - **📱 MOBILE (required).** Grid-paper animations are responsive (`layout(w)` re-flows, no sideways scroll) — see the theme section. Legacy canvases: every `<canvas>` ships inside `.sc-viz__cvwrap`, designed against the 620px floor — **Animation rules #7**.
 
 6. **🟠 MANDATORY: screenshot-verify the animation layout before flipping to done.** The user cares a lot that the canvas is *整齊好看、不被切到*. Eyeballing the JS is not enough — render every animation step in headless Chrome and look at the image:
    ```bash
@@ -226,6 +226,92 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    (e.g. `feat(01/P1): Two Sum — one-pass hash map`)
 
 10. **🚀 Push right away — no need to ask.** As soon as the commit is made, `git push origin HEAD` (use `git -c push.negotiate=true push` from a shallow clone). One problem = one commit = one push; when the user queues several problems, push each one as it lands so finished work is never stuck local. If the push is refused (403 / repo not attached to the session), attach the repo to the session first if a tool for that exists; otherwise fall back to sending the changed files with their repo paths (or a `git format-patch -1`), never ask for tokens.
+
+## 🟦 方格筆記本動畫主題(Grid-paper theme — default for every animation)
+
+The user picked this look after comparing 14 note styles: faint blue grid paper, rounded cells, handwritten font, red-underlined headings, yellow highlighter. **Every new animation uses it.** Older animations stay as they are unless the user asks to convert them.
+
+### Files (already in the repo)
+
+| Repo path | Role |
+| --- | --- |
+| `assets/css/viz-gridpaper.css` | Theme for the `.sc-viz` card only (paper + 16px grid drawn by CSS, handwritten title/buttons/label, mobile rules). Page chrome stays study-card. |
+| `assets/js/viz/_gridpaper.js` | Shared canvas helper `window.GP`: palette `GP.C`, `GP.font`, `GP.clear`, `GP.rr` (rounded box), `GP.pill`, `GP.text`, `GP.title` (red underline), `GP.cross`, `GP.ready` (wait for the handwriting font). |
+| `assets/js/viz/<pid>-<algo>.js` | The problem's animation. **Start from `assets/js/viz/p1001-illumination.js`** — the canonical example (simulated `steps[]` that follow the user's exact code, short-circuit reads included → `pillsFor()` → measured `layout(w)` → `draw()`). |
+
+Markup (IDs unchanged from the base contract):
+
+```html
+<!-- <head>: add LXGW WenKai TC to the Google Fonts URL, then the theme css after study-card.css -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap" />
+<link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+<link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+
+<div class="sc-viz sc-viz--grid">
+  <div class="sc-viz__title">▶ <one-line idea></div>
+  <div class="sc-viz__cvwrap"><canvas id="viz-canvas" class="sc-viz__canvas"></canvas></div>
+  <div class="sc-viz__controls">
+    <button class="sc-btn" id="viz-reset">Reset</button><button class="sc-btn" id="viz-prev">Prev</button>
+    <button class="sc-btn sc-btn--primary" id="viz-play">Play</button><button class="sc-btn" id="viz-next">Next</button>
+    <span class="sc-viz__step" id="viz-step">00 / 00</span>
+  </div>
+  <div class="sc-viz__label" id="viz-label">載入中…</div>
+</div>
+
+<!-- end of <body> -->
+<script src="../../../../assets/js/viz/_gridpaper.js"></script>
+<script src="../../../../assets/js/viz/<pid>-<algo>.js"></script>
+```
+
+No inline `height` on the canvas — the JS sets it.
+
+### Palette (only these; all live in `GP.C`)
+
+| Meaning | Fill / stroke / text |
+| --- | --- |
+| Paper + grid (CSS, canvas stays transparent) | `#fffdf6` + `rgba(133,183,235,.28)` 16px |
+| Ink / dim / faint | `#2c2c2a` / `#6b6a64` / `#9a988f`; cell border `#b4b2a9` |
+| Heading underline, active phase | red `#cf3535` (bg `#fbe1e1`, text `#a31d1d`) |
+| "Affected / lit / in range" highlighter | yellow `#fde68a` (text `#412402`) |
+| Current target (queried cell, pointer) | blue `#185fa5` 3px frame |
+| Changed / found this step | blue pill `#b5d4f4` + `#185fa5` border, text `#042c53` |
+| Check passed / failed | green `#c0dd97`/`#3b6d11`/`#173404` · red `#f7c1c1`/`#a32d2d`/`#501313` |
+| Zero count / empty book | dashed `#b4b2a9` outline, faint text |
+| Inactive phase pill | solid faint `#b4b2a9` outline (never dashed — dashed means "count 0") |
+| Objects (lamp, item) | amber `#ba7517` dot; removed = red ✕ |
+
+Red stays the single "current/active" accent (labelled 紅), same as the base rule. Use U+2212 `−` for negative numbers everywhere (pills and label).
+
+### Layout: responsive, never sideways scroll
+
+This theme **replaces the 620px floor + horizontal scroll rule** for its canvases (`viz-gridpaper.css` sets `min-width:0`). Sideways scrolling hid the queried cell and the counters on phones — verified at 390px, only 35% of a 620px canvas was visible. Instead `layout(w)` re-flows:
+
+- **Measure, don't guess:** `layout(w)` builds the pill rows for **every** step (`pillsFor(s)`, the same function `draw()` uses), measures the widest row and the widest tag, and derives everything from those numbers.
+- **Wide** (try cell 42 → 40 → 38 → 36; use the first where grid + gap + tag + widest row fits; side PAD 24, or 12 below 760px): BAND 1 is centered on its real width, with the structure (grid/array) on the left and the state panel on the right, each panel row aligned to a structure row. Band 2 uses the same content width.
+- **Narrow** (otherwise): order top→bottom is **phase strip + answer → structure → state panel → legend**, so on a phone the explanation, current phase, answer and structure share one screen. The phase strip is always compact in narrow mode: the answer box goes on the heading line when it fits (otherwise the heading is dropped and the answer box takes its own row), then 4 short-label pills in one row (登記 / ① 問 / ② 掃 / ③ 關), then the query text. In wide mode, the phase pills also switch to the short labels whenever the long ones don't fit with ≥ 8px padding. The structure is centered, with the state panel below it, also centered. Tags stay inline when tag + widest row fits; otherwise each tag sits on its own line above its pills (≥ 9px gap). Below 420px, pills drop to 13px.
+- **Legend:** icon + `符號=意思` for **every** visual code. Each item has a long and a short label; use the short ones when the content width is < 380. Rows: first find the minimum row count, then use a small DP (contiguous partition minimising the widest row) so no row is a lone leftover item. Rows are centered, with a pitch of 26.
+- **BAND 2 (phase strip, bottom in wide mode):** heading `現在在哪一步`, one pill per algorithm phase (the active one red), plus an answer box (green when done). The "查詢 k / K · (r,c)" text goes on the heading line if it fits, otherwise on its own line. When nothing is being queried it shows a faint placeholder (還沒開始查詢 / 全部查完), never a blank gap. One row when content width ≥ 440; narrow mode uses the compact form above.
+- `layout()` depends only on the width, never on the step, so the canvas height is constant while stepping. `fit()` writes `canvas.style.height` from it.
+- **Label never jumps:** `fit()` calls `GP.lockLabel(labelEl, steps.map(s => s.text))` whenever the label width changes. It measures with `getBoundingClientRect()` (fractional heights), not `offsetHeight`. This sets `min-height` to the tallest step text at that width. Call it again after `GP.ready` (the font changes line breaks).
+- **Phones / small tablets (≤690px), already in the theme CSS:** the card becomes a flex column with the label moved **above** the canvas, and the controls bar is `position: sticky; bottom: 0` with an opaque background. This way the learner sees the explanation, the structure and Prev/Next on one screen. The card also extends 20px into the section padding, and the buttons plus the step counter stay on one non-wrapping row (tighter at ≤380px; 320px is the supported minimum), and the label uses `text-wrap: pretty` (no 1-character orphan lines). Keep step texts short: the longest one sets the locked label height.
+
+### Clarity rules (what makes it 易懂)
+
+1. **Label = cue + sentence.** `#viz-label` starts with `<span class="gp-cue">查詢 2 (0,1) · ① 先問</span><br>` (red underline), then 1–2 sentences. Key numbers are wrapped in `<mark>` (yellow). **Wrap every equation in `<span class="gp-nw">`** (`列0 = 1`, `答 <mark>1</mark>`, `行4 1→0`), so a phone never breaks it into "列 / 0 = 1".
+2. **One phase strip per algorithm.** Name the 3–4 phases the code actually has (e.g. 登記 / ① 先問 / ② 掃 9 格 / ③ 關燈). Exactly one is active per step. When the user can't see which phase is running, the animation fails its job.
+3. **Show what is being asked, not only the answer.** For example, draw the 4 lines through the queried cell when checking them, and colour the looked-up counters green or red.
+4. **Blue = found or changed this step,** on both the structure (ring) and the state panel (pill), so the eye links them.
+5. **Every visual code is in the legend,** including dashed zero pills and the helper lines drawn during a check. If something needs an explanation in the label, give it a legend item as well. Keep the codes distinct: a key that was only probed and doesn't exist is a red **dashed** pill, while a real key holding 0 is solid red. Draw a marker only in the phase its legend entry names (the blue "found" ring appears only during ② scan).
+7. **Shapes don't touch either:** the ring for a found item has radius `min(lampR + 4, cell/2 − 6)`, so it never merges with the 3px frame around the cell at small cell sizes.
+6. **Same numbers as the fact sheet.** The canvas and the label are generated from one simulated `steps[]` array, never typed twice.
+
+### Verification (PHASE B1 + PHASE D, both mandatory for this theme)
+
+Render in headless Chromium at **1280, 940, 720, 690, 600, 481, 390, 360, 320**, every step, plus a numeric sweep from 320 to 1300 in 10px steps, and real phone viewports (390×844, 360×800, 320×568) with the label scrolled to the top. Hook `fillText`/`fill`/`stroke` with `add_init_script` to log bounding boxes, and measure rather than eyeball. When Google Fonts can't be reached (cloud sandbox), install `@fontsource/lxgw-wenkai-tc` via npm, copy `files/*-400-normal.woff2` next to the test page, and link a rewritten `400.css`.
+
+Pass = document `scrollWidth` ≤ viewport+5 (also sweep 481 and 520, where breakpoints meet) and no cvwrap overflow · nothing within 6px of the canvas side edges · no text gaps < 8px · constant canvas and label height per width · 4 buttons on one row · no tofu · every step differs · pills match the label · final answer correct.
+
+The PHASE D reviewer must be a fresh agent. Use the prompt in `.claude/skills/neetcode-notes/references/gridpaper-qa-prompt.md`, and loop fix → re-verify until it PASSes. The P1001 build took seven fresh-reviewer rounds before the layout was clean (11 → 8 → 2 → clarity-only → 1 high → sub-pixel only). Mid-width label jumps, phone canvas height, a pill label touching its border at exactly 600px, and a 0.4px ring overlap at 320px were each caught only because the reviewer measured every step and swept widths.
 
 ## Three sub-page contracts
 
@@ -331,7 +417,7 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 2. **Ink** — `var(--sc-ink)` — body text, 1px hairline borders
 3. **Coral** — `var(--sc-coral)` — *one accent per block* (section number chips, one border accent per callout, the "winner", `strong` in formula/insight/question, the summary bar shadow)
 
-**No other colors** in study-card pages. Forbidden: pastel pink/yellow/green backgrounds, emoji verdicts (`❌`/`⚠️`/`✓` → use `×`/`△`/`●` + uppercase `REJECT`/`ADOPT`), the `sn-wobble` SVG filter, decorative pseudo-element glyphs, `border-radius: 10px+` (use `2px`), coral bullets for lists (use ink-black square chips).
+**No other colors** in study-card pages — the one sanctioned exception is the inside of a `.sc-viz--grid` animation card, which uses the grid-paper palette (see the theme section). Forbidden: pastel pink/yellow/green backgrounds, emoji verdicts (`❌`/`⚠️`/`✓` → use `×`/`△`/`●` + uppercase `REJECT`/`ADOPT`), the `sn-wobble` SVG filter, decorative pseudo-element glyphs, `border-radius: 10px+` (use `2px`), coral bullets for lists (use ink-black square chips).
 
 (Difficulty chips on the *category index pages* — Easy green `#6ba368` / Medium `#d4a017` / Hard `#c1440e` — are a `components.css` concern, separate from the study-card palette. Don't bring those colors into study-card pages.)
 
@@ -343,9 +429,9 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 2. **Fill the canvas — no dead zones > ~80px.** Arrays span most of the width; supplementary panels live in the lower half *inside* the canvas. Spread nodes/cells across the usable width — never cluster them at one end; a note/legend box goes on its own line below, not overlapping the nodes.
 3. **Don't cram — leave ≥12px between any two text/graphics elements.** Mid markers, brackets, chips each need their own band. **Column/index headers must sit ≥12px clear of the value cells below them** (`cellTop = bandTop + ~30`) — a header baseline touching the number in a cell is the single most-reported layout bug. Stacked rows (`nums[]` over `dp[]`) need a full ~40px gap between rows, and enough canvas height to hold both (a 2-row array band + 2 lower bands ⇒ canvas ~340–360px, not 290). Row tags (`nums` / `dp`) sit vertically centered in the left margin, never on top of a cell.
 4. **Show *what changes per step*.** Each step changes something visible; merge steps that would render identical pixels.
-5. **Animation palette** (paper `#faf5e6`, cells `#ffffff` + ink border, left/upper tint `#e3edf5`, right/lower tint `#f6ead8`, active/answer **red `#cf3535`** (bg `#fbe1e1`, dark text `#992424`), good `#d9e8c7`, bad `#f0d4d4`, inactive `#cfcfcf`). Don't introduce new tints without reason. **The "current/active" accent is RED `#cf3535` and is labelled 紅 (one char) in legends — never coral/`#d96e4e`/珊瑚 (retired).** If a second red is needed (cycle/bridge/removed/hit), use a distinct dark-red `#a31d1d` labelled 深紅 so the two don't clash. The page CSS `--sc-coral` is also `#cf3535` (still named coral internally, but renders red).
+5. **Animation palette** — grid-paper animations use `GP.C` (theme section). Legacy canvases: (paper `#faf5e6`, cells `#ffffff` + ink border, left/upper tint `#e3edf5`, right/lower tint `#f6ead8`, active/answer **red `#cf3535`** (bg `#fbe1e1`, dark text `#992424`), good `#d9e8c7`, bad `#f0d4d4`, inactive `#cfcfcf`). Don't introduce new tints without reason. **The "current/active" accent is RED `#cf3535` and is labelled 紅 (one char) in legends — never coral/`#d96e4e`/珊瑚 (retired).** If a second red is needed (cycle/bridge/removed/hit), use a distinct dark-red `#a31d1d` labelled 深紅 so the two don't clash. The page CSS `--sc-coral` is also `#cf3535` (still named coral internally, but renders red).
 6. **Screenshot-verify, don't eyeball** (see Integration step 6). Clear horizontal bands is the layout that reliably passes.
-7. **Mobile is non-negotiable — wrap every canvas in `.sc-viz__cvwrap` and design against a 620px floor.**
+7. **Mobile is non-negotiable.** Grid-paper canvases: responsive `layout(w)`, no sideways scroll, verified down to 320px. Legacy canvases: wrap every canvas in `.sc-viz__cvwrap` and design against a 620px floor.
    ```html
    <div class="sc-viz__cvwrap"><canvas id="viz-canvas" class="sc-viz__canvas" style="height:NNNpx;"></canvas></div>
    ```
@@ -355,7 +441,7 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 
 1. **Trace blocks must not have `language-cpp`** — trace text has Chinese + arrows.
 2. **No "Variants / 延伸題" section** — they belong in the 考卷's PART C 應用題.
-3. **Animations are white-bg solid-fill**, not dark outlined cells.
+3. **New animations use the grid-paper theme** (transparent canvas over the card's CSS grid, rounded cells, handwritten labels) — not dark outlined cells.
 4. **Re-run the generator** after any change to `PROBLEMS` / `CHAPTERS` — sidebars desync silently otherwise.
 5. **Never ship unverified or mis-indented C++** (steps 4 & 8); no dead placeholder lines; `// OUTPUT` must match the verified binary.
 6. **SVG `<text>` cannot contain `<strong>`/HTML tags** — use `<tspan font-weight="700">`. Screenshot-check figures.
