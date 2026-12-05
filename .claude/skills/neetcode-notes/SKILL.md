@@ -328,7 +328,7 @@ All three pages use `assets/css/study-card.css` and `<body class="study-card">`.
 
 Sections (7–9 typical):
 1. **題目簡介** · `.sc-question` — coral left-border quote of the problem brief. Mono `QUESTION` label.
-2. **為什麼用 X** · `.sc-ko` knockout layout — eliminated options (`--bad`, `--mid`) → mono arrow `BOTH FAIL · ADOPT` → winner card (`--good`). Verdicts: `× REJECT · TLE`, `△ REJECT · UNSTABLE`, `● ADOPT · STABLE` (mono uppercase, never emoji).
+2. **為什麼用 X** · `.sc-ko` knockout layout — eliminated options (`--bad`, `--mid`) → mono arrow `BOTH FAIL · ADOPT` → winner card (`--good`). Verdicts: `× REJECT · TLE`, `△ REJECT · UNSTABLE`, `● ADOPT · STABLE` (mono uppercase, never emoji). **Class names must be exactly** `.sc-ko__row` > `.sc-ko-card.sc-ko-card--bad|--mid|--good` > `__head`(`__badge` A/B/C + `__title` + `__o`) / `__body` / `__verdict` — copy `topics/04-stack/problems/p155/index.html`. The old `sc-ko__card` / `sc-ko__verdict` / `sc-ko__name` names have **no CSS** and render as plain unstyled text.
 3. **核心策略 · 三步驟** · plain ordered list — terse (3–5 lines).
 4. **動畫演示** · `.sc-viz` with `<canvas>` + Reset/Prev/Play/Next/step controls + `.sc-viz__label`.
 5. **(optional) 兩個關鍵 / LEMMA** · `.sc-dark-box` titled `// LEMMA NAME`.
