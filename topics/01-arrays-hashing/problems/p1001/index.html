@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1001 · Grid Illumination // CONCEPT // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+  <style>
+    /* p1001:行內程式碼、算式不從中間斷行;表格放不下時在自己的框裡橫向捲動,不擠壓欄位 */
+    .sc-section code, .xp-strip code { white-space: nowrap; }
+    .p1001-tw { overflow-x: auto; }
+    .p1001-tw .sc-table { min-width: 520px; }
+    .p1001-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    .sc-trace + .sc-trace, .sc-trace + .sc-insight { margin-top: 15px; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">01 · Arrays &amp; Hashing</a> / P1001</span>
+    <span><a href="https://leetcode.com/problems/grid-illumination/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">網格照明</h1>
+    <p class="sc-mast__subtitle">// CONCEPT · 線索引計數 + 燈的集合</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★★☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1001</span>
+      <span class="sc-mast__sep">|</span>
+      <span>HARD</span>
+      <span class="sc-mast__sep">|</span>
+      <span>雜湊表計數 · O((L+Q) log L)</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 1 / 3 · CONCEPT
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 題目簡介 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">題目簡介<span class="sc-section__title-en">// THE QUESTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">QUESTION</span>
+      <p>
+        <code>n × n</code> 網格上有一些燈(<code>lamps</code>,同一格可能重複出現,只算一盞)。一盞亮著的燈會照亮<strong>自己的列、行和兩條對角線</strong>,就像西洋棋的皇后。
+        每個查詢 <code>[r, c]</code> 要<strong>先回答這格亮不亮</strong>(1 或 0),<strong>再關掉這格和周圍 8 格</strong>的燈。
+        <code>n</code> 最大 <code>1e9</code>,燈和查詢各最多 <code><span class="nm">20000</span></code>。
+      </p>
+    </div>
+
+    <p>
+      卡關的地方是 <code>n</code>:<code>1e9 × 1e9</code> 的網格不可能存。但燈只有 2 萬盞,所以要換個角度 ——
+      <strong>不記「哪些格子亮」,只記「每條線上還有幾盞燈」</strong>。一格亮不亮,看它所在的四條線有沒有一條還有燈就知道了。
+    </p>
+  </section>
+
+  <!-- ════════════ 2 · 為什麼線索引計數 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">為什麼用「線索引計數」<span class="sc-section__title-en">// WHY</span></h2>
+    </div>
+
+    <div class="sc-ko">
+      <div class="sc-ko__row">
+        <div class="sc-ko__card sc-ko__card--bad">
+          <div class="sc-ko__verdict">× REJECT · MLE</div>
+          <div class="sc-ko__name">開 n × n 陣列記亮不亮</div>
+          <p><code>n = 1e9</code> 時要 <code>1e18</code> 格。就算只開四條線的陣列 <code>vector&lt;<span class="kw2">int</span>&gt; row(n)</code>,一條就要約 4 GB,也放不下。</p>
+        </div>
+        <div class="sc-ko__card sc-ko__card--mid">
+          <div class="sc-ko__verdict">△ REJECT · SLOW</div>
+          <div class="sc-ko__name">每次查詢掃過所有燈</div>
+          <p>只存燈的座標,查詢時逐盞檢查同列、同行、同對角線。對,但每次 <code>O(L)</code>,總共 <code>O(L·Q)</code> = <code>4e8</code> 次比較。</p>
+        </div>
+      </div>
+      <div class="sc-ko__arrow">COUNT PER LINE · ADOPT ↓</div>
+      <div class="sc-ko__card sc-ko__card--good">
+        <div class="sc-ko__verdict">● ADOPT · O(1) PER LINE</div>
+        <div class="sc-ko__name">四個計數 map + 燈的 set</div>
+        <p>
+          一盞燈 <code>(r, c)</code> 壓在四條線上:<code>row[r]</code>、<code>col[c]</code>、<code>diag1[r + c]</code>(↙)、<code>diag2[r - c]</code>(↘)。
+          用 <code>unordered_map</code> 記每條線<strong>還有幾盞燈</strong>,用 <code>set&lt;pair&lt;<span class="kw2">int</span>, <span class="kw2">int</span>&gt;&gt;</code> 記<strong>哪些格子有燈</strong>。
+          查詢只看四個數字,關燈只動 9 格 —— 和 <code>n</code> 多大無關。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 3 · 核心策略 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">核心策略 · 三步驟<span class="sc-section__title-en">// STRATEGY</span></h2>
+    </div>
+
+    <ol class="sc-steps">
+      <li><strong>開燈</strong> —— 每盞燈先查 <code>lamp</code> 有沒有,沒有才加進去,四個 map 各 <code>+<span class="nm">1</span></code>(重複的燈只算一次)。</li>
+      <li><strong>先回答</strong> —— 查詢格的四個 key 只要有一個 <code>&gt; <span class="nm">0</span></code>,答 <code><span class="nm">1</span></code>,否則答 <code><span class="nm">0</span></code>。</li>
+      <li><strong>再關燈</strong> —— 掃以查詢格為中心的 3×3,在 <code>lamp</code> 裡找得到就 <code>erase</code>,四個 map 各 <code>-<span class="nm">1</span></code>。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 4 · 動畫演示 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">4</span>
+      <h2 class="sc-section__title">動畫演示<span class="sc-section__title-en">// LINE COUNTERS</span></h2>
+    </div>
+
+    <p style="margin:2px 0 12px;font-size:13.5px;">
+      <code>n = <span class="nm">5</span></code>,燈在 <code>(<span class="nm">0,0</span>)</code>、<code>(<span class="nm">0,4</span>)</code>,查詢 <code>(<span class="nm">0,4</span>) → (<span class="nm">0,1</span>) → (<span class="nm">1,4</span>)</code>,答案 <code>[<span class="nm">1</span>, <span class="nm">1</span>, <span class="nm">0</span>]</code>。
+      注意第一盞燈被關掉後,第 0 列還是亮的 —— 因為 <code>row[<span class="nm">0</span>]</code> 從 2 減到 1,不是歸零。
+    </p>
+
+    <div class="sc-viz sc-viz--grid">
+      <div class="sc-viz__title">▶ 線索引計數:四個 map + lamp</div>
+      <div class="sc-viz__cvwrap"><canvas id="viz-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="viz-reset">Reset</button><button class="sc-btn" id="viz-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="viz-play">Play</button><button class="sc-btn" id="viz-next">Next</button>
+        <span class="sc-viz__step" id="viz-step">00 / 11</span>
+      </div>
+      <div class="sc-viz__label" id="viz-label">載入中…</div>
+    </div>
+  </section>
+
+  <!-- ════════════ 5 · 兩個關鍵 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">5</span>
+      <h2 class="sc-section__title">兩個關鍵<span class="sc-section__title-en">// LEMMA · LINE KEYS</span></h2>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">對角線的代號 + 為什麼是計數</div>
+      <div class="sc-dark-box__body">
+        <p style="margin:0 0 10px;">
+          <strong>① 對角線用一個數字當代號。</strong>往右下走一格,<code>r</code> 和 <code>c</code> 都加 1,所以 <code>r - c</code> 不變 —— 同一條 ↘ 對角線上的格子 <code>r - c</code> 都一樣。
+          往左下走一格,<code>r + <span class="nm">1</span></code>、<code>c - <span class="nm">1</span></code>,所以 <code>r + c</code> 不變 —— 同一條 ↙ 對角線 <code>r + c</code> 都一樣。
+          <code>r - c</code> 可能是負數,用 <code>unordered_map</code> 當 key 沒問題,不用加 <code>n</code> 平移。
+        </p>
+        <p style="margin:0;">
+          <strong>② 存「幾盞」,不是「有沒有」。</strong>同一條線上可能有兩盞燈。只存 0/1 的話,關掉其中一盞時,不知道該不該把這條線設成暗。
+          存數量就沒有這個問題:減 1 之後還 <code>&gt; <span class="nm">0</span></code>,代表線上還有別的燈。動畫裡第 0 列在 <code>(<span class="nm">0,4</span>)</code> 關掉後仍然亮著,就是這個原因。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 6 · 最佳解證明 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">6</span>
+      <h2 class="sc-section__title">最佳解證明<span class="sc-section__title-en">// PROOF · INVARIANT</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">CLAIM</span>
+      <p>任何時刻,<code>row[x]</code> 都等於「第 <code>x</code> 列上目前亮著的燈數」(<code>col</code>、<code>diag1</code>、<code>diag2</code> 同理)。所以「四個 key 有一個 <code>&gt; <span class="nm">0</span></code>」⇔「這格被照亮」。</p>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">PROOF · 手法:不變量</div>
+      <div class="sc-dark-box__body">
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>開燈時成立。</strong><code>lamp</code> 先擋掉重複的格子,所以每盞「亮著的燈」恰好讓它的四條線各 <code>+<span class="nm">1</span></code> 一次。</li>
+          <li><strong>關燈時維持。</strong>只有在 <code>lamp</code> 裡找得到才 <code>erase</code> 並各 <code>-<span class="nm">1</span></code>;erase 之後同一盞燈不會再被找到,所以每盞燈最多被扣一次,計數不會變負。</li>
+          <li><strong>回答時可用。</strong>一格被照亮 ⇔ 它的列、行或兩條對角線上至少有一盞亮著的燈 ⇔ 對應的計數 <code>&gt; <span class="nm">0</span></code>。回答發生在關燈之前,讀到的是查詢當下的狀態。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">面試這樣說 · 30 秒</span>
+      <p>
+        網格太大不能存,但燈很少。我把每盞燈拆成四條線:列、行、<code>r + c</code> 和 <code>r - c</code> 兩條對角線,用 hash map 記每條線上還有幾盞燈,另外用一個 set 記哪些格子有燈。
+        查詢時只要四條線有一條計數大於 0 就是亮的;回答完再掃 3×3,set 裡有的燈就刪掉、四條線各減 1。每次查詢是常數次操作,和 <code>n</code> 無關。
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════ 7 · 複雜度 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">7</span>
+      <h2 class="sc-section__title">複雜度<span class="sc-section__title-en">// COMPLEXITY</span></h2>
+    </div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1001-nw">T = <strong>O((L + Q) log L)</strong></span>　　<span class="p1001-nw">S = <strong>O(L + Q)</strong></span></div>
+      <p class="sc-formula__hint">
+        <code>L</code> = 燈數,<code>Q</code> = 查詢數。開燈:每盞一次 <code>set</code> 查找 + 插入(<code>O(log L)</code>)和四次 map 更新(均攤 <code>O(<span class="nm">1</span>)</code>)。
+        查詢:四次 map 讀取 + 9 次 <code>set</code> 查找。和 <code>n</code> 完全無關。實測 <code>n = 1e9</code>、各 <code><span class="nm">20000</span></code> 筆:<code><span class="nm">39.5</span> ms</code>、約 <code><span class="nm">6.8</span> MB</code>。
+      </p>
+    </div>
+
+    <div class="p1001-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>成本</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>開燈</td><td><code>O(L log L)</code></td><td>set 去重 + 四個 map 各 +1</td></tr>
+        <tr><td>每次查詢</td><td><code>O(log L)</code></td><td>四次 map 讀取 + 3×3 的 set 查找</td></tr>
+        <tr><td>空間</td><td><code>O(L + Q)</code></td><td><code>row[r] &gt; <span class="nm">0</span></code> 會把不存在的 key 新增成 0,map 會多出最多 <code>4Q</code> 筆</td></tr>
+        <tr><td>常數</td><td><span class="p1001-nw">9 格 × <code>log L</code></span></td><td>換成 <code>unordered_set</code> 可降到均攤 <code>O(<span class="nm">1</span>)</code>,但要自己寫 pair 的 hash</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 8 · 一句洞察 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">8</span>
+      <h2 class="sc-section__title">一句洞察<span class="sc-section__title-en">// INSIGHT</span></h2>
+    </div>
+
+    <div class="sc-insight">
+      網格大到不能存、但物件很少 → <strong>不存格子,存「線」</strong>:每個物件拆成它影響的幾條線,用 hash map 記每條線的<strong>數量</strong>。
+      對角線用 <code>r - c</code>、<code>r + c</code> 當代號,這招和 N 皇后判斷衝突是同一招。
+    </div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager">
+    <a class="sc-pager__item sc-pager__item--prev" href="../../index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">← 回 01 分類</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="code.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">程式碼與複雜度</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// ONE-LINE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">不存網格,存線:row / col / r+c / r−c 四個 map 記燈數,set 記燈的位置。先回答(四條線有一條 &gt; 0 就亮),再關 3×3 的燈並各 −1。</div>
+    <div class="sc-summary-bar__detail">雜湊表計數 · GRID ILLUMINATION</div>
+  </div>
+
+  <script src="../../../../assets/js/viz/_gridpaper.js"></script>
+  <script src="../../../../assets/js/viz/p1001-illumination.js"></script>
+</body>
+</html>

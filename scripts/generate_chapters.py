@@ -89,6 +89,7 @@ PROBLEMS = {
         ('p229', 'Majority Element II',               'majority-element-ii',               'med', 'done'),
         ('p560', 'Subarray Sum Equals K',             'subarray-sum-equals-k',             'med', 'done'),
         ('p41',  'First Missing Positive',            'first-missing-positive',            'hard','done'),
+        ('p1001','Grid Illumination',                 'grid-illumination',                 'hard','done'),
     ],
     '02': [  # Two Pointers
         ('p344', 'Reverse String',                     'reverse-string',                     'easy','done'),
