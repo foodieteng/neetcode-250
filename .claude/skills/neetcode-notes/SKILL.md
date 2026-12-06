@@ -5,6 +5,8 @@ description: Use this skill when the user pastes a NeetCode/LeetCode problem int
 
 # neetcode-notes — NeetCode 250 study notes workflow
 
+> 🎯 **目標樣態 = P1035**(`topics/14-2d-dp/problems/p1035/`)。每一頁、每一節長什麼樣子,看 **`references/style-guide.md`**(附截圖)。外觀以那份為準;這份檔案講流程和驗證。
+
 ## Site layout
 
 Static HTML notebook at the NeetCode250 repo root, organized by the **18 NeetCode 250 categories** (`CHAPTERS` in the generator). **3-page study card per problem:**
@@ -151,7 +153,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    - Keep NeetCode's ordering within the category if known (easy warm-ups first).
    - `difficulty` one of `easy` / `med` / `hard`.
 
-3. **Scaffold the 3-page set** at `topics/<NN>-<slug>/problems/<pXXX>/`. Mirror the canonical pages (P1001 for all three pages + mock; P739 for the exam; P1049 for pitfall cards) and replace per-problem content. Required path adjustments:
+3. **Scaffold the 3-page set** at `topics/<NN>-<slug>/problems/<pXXX>/`. Mirror the canonical pages (**P1035 for all three pages + mock + two-instance animation + exam**; P155 for the knockout cards; P739 / P1049 as older references) and replace per-problem content. Required path adjustments:
    - CSS link uses `../../../../assets/css/study-card.css`
    - Crumb / nav back to category index uses `../../index.html`
    - Sibling subpage links use bare `index.html` / `code.html` / `review.html`
@@ -366,15 +368,16 @@ All three pages use `assets/css/study-card.css` and `<body class="study-card">`.
 
 ### PAGE 1 · `index.html` — Concept
 
-Sections (7–9 typical):
+Sections (9, order fixed — see `references/style-guide.md` §2):
 1. **題目簡介** · `.sc-question` — coral left-border quote of the problem brief. Mono `QUESTION` label.
-2. **為什麼用 X** · `.sc-ko` knockout layout — eliminated options (`--bad`, `--mid`) → mono arrow `BOTH FAIL · ADOPT` → winner card (`--good`). Verdicts: `× REJECT · TLE`, `△ REJECT · UNSTABLE`, `● ADOPT · STABLE` (mono uppercase, never emoji). **Class names must be exactly** `.sc-ko__row` > `.sc-ko-card.sc-ko-card--bad|--mid|--good` > `__head`(`__badge` A/B/C + `__title` + `__o`) / `__body` / `__verdict` — copy `topics/04-stack/problems/p155/index.html`. The old `sc-ko__card` / `sc-ko__verdict` / `sc-ko__name` names have **no CSS** and render as plain unstyled text.
-3. **核心策略 · 三步驟** · plain ordered list — terse (3–5 lines).
-4. **動畫演示** `// GENERAL · EDGE CASE` · 每個寫法兩個 `.sc-viz--grid` 區塊:A 一般情況、B edge case(step 5 · 🎬),前面一段 `<p>` 各用一句話說兩支在演什麼。
-5. **(optional) 兩個關鍵 / LEMMA** · `.sc-dark-box` titled `// LEMMA NAME`.
-6. **最佳解證明** · `.sc-question` CLAIM(要證明什麼) → `.sc-dark-box` titled `PROOF · 手法:<交換論證|不變量|分層|必然選擇|…>` with a numbered `<ol>` of 3 steps → `.sc-question` 「面試這樣說 · 30 秒」spoken version (the mock audio reuses this register). Sits between 兩個關鍵 and 複雜度.
-7. **複雜度** · brief paragraph + `.sc-formula` + a 4-row `.sc-table` (Time / Space / … / Constant factor).
-8. **一句洞察** · `.sc-insight` — one-line takeaway.
+2. **從題目判斷分類** `// PATTERN SIGNALS` · 編號清單,每點對到題目的一句話:① 看 input ② 看 output ③ 把限制翻成數學條件 ④ 排除誘答(說出為什麼不行)⑤ 用 constraint 驗證。範本:P1035 第 2 節。
+3. **為什麼用 X** · `.sc-ko` knockout layout — eliminated options (`--bad`, `--mid`) → mono arrow `BOTH FAIL · ADOPT` → winner card (`--good`). Verdicts: `× REJECT · TLE`, `△ REJECT · UNSTABLE`, `● ADOPT · STABLE` (mono uppercase, never emoji). **Class names must be exactly** `.sc-ko__row` > `.sc-ko-card.sc-ko-card--bad|--mid|--good` > `__head`(`__badge` A/B/C + `__title` + `__o`) / `__body` / `__verdict` — copy `topics/04-stack/problems/p155/index.html`. The old `sc-ko__card` / `sc-ko__verdict` / `sc-ko__name` names have **no CSS** and render as plain unstyled text.
+4. **核心策略 · 三步驟** · plain ordered list — terse (3–5 lines).
+5. **動畫演示** `// GENERAL · EDGE CASE` · 每個寫法兩個 `.sc-viz--grid` 區塊:A 一般情況、B edge case(step 5 · 🎬),前面一段 `<p>` 各用一句話說兩支在演什麼。
+6. **(optional) 兩個關鍵 / LEMMA** · `.sc-dark-box` titled `// LEMMA NAME`.
+7. **最佳解證明** · `.sc-question` CLAIM(要證明什麼) → `.sc-dark-box` titled `PROOF · 手法:<交換論證|不變量|分層|必然選擇|…>` with a numbered `<ol>` of 3 steps → `.sc-question` 「面試這樣說 · 30 秒」spoken version (the mock audio reuses this register). Sits between 兩個關鍵 and 複雜度.
+8. **複雜度** · brief paragraph + `.sc-formula` + a 4-row `.sc-table` (Time / Space / … / Constant factor).
+9. **一句洞察** · `.sc-insight` — one-line takeaway.
 
 Pager: PREV disabled / NEXT → `code.html`.
 
