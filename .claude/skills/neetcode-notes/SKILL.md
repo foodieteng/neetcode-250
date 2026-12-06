@@ -236,13 +236,13 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
 
 ## 🟦 方格筆記本動畫主題(Grid-paper theme — default for every animation)
 
-The user picked this look after comparing 14 note styles: faint blue grid paper, rounded cells, handwritten font, red-underlined headings, yellow highlighter. **Every new animation uses it.** Older animations stay as they are unless the user asks to convert them.
+The user picked this look after comparing 14 note styles: rounded cells, handwritten font, red-underlined headings, yellow highlighter. **白底、不畫方格**(使用者 2026-12-06 決定:動畫卡片改成純白紙,和段考卷、陷阱卡同一種白;名稱「方格筆記本」沿用,但卡片上沒有方格)。**Every new animation uses it.** Older animations stay as they are unless the user asks to convert them.
 
 ### Files (already in the repo)
 
 | Repo path | Role |
 | --- | --- |
-| `assets/css/viz-gridpaper.css` | Theme for the `.sc-viz` card only (paper + 16px grid drawn by CSS, handwritten title/buttons/label, mobile rules). Page chrome stays study-card. |
+| `assets/css/viz-gridpaper.css` | Theme for the `.sc-viz` card only (plain white paper `#ffffff`, no grid; handwritten title/buttons/label, mobile rules). Page chrome stays study-card. |
 | `assets/js/viz/_gridpaper.js` | Shared canvas helper `window.GP`: palette `GP.C`, `GP.font`, `GP.clear`, `GP.rr` (rounded box), `GP.pill`, `GP.text`, `GP.title` (red underline), `GP.cross`, `GP.ready` (wait for the handwriting font). |
 | `assets/js/viz/<pid>-<algo>.js` | The problem's animation. **Start from `assets/js/viz/p1001-illumination.js`** — the canonical example (simulated `steps[]` that follow the user's exact code, short-circuit reads included → `pillsFor()` → measured `layout(w)` → `draw()`). |
 
@@ -276,7 +276,7 @@ No inline `height` on the canvas — the JS sets it.
 
 | Meaning | Fill / stroke / text |
 | --- | --- |
-| Paper + grid (CSS, canvas stays transparent) | `#fffdf6` + `rgba(133,183,235,.28)` 16px |
+| Paper (CSS, canvas stays transparent) | white `#ffffff`, **no grid lines** — never add a grid back or tint the card |
 | Ink / dim / faint | `#2c2c2a` / `#6b6a64` / `#9a988f`; cell border `#b4b2a9` |
 | Heading underline, active phase | red `#cf3535` (bg `#fbe1e1`, text `#a31d1d`) |
 | "Affected / lit / in range" highlighter | yellow `#fde68a` (text `#412402`) |
@@ -478,7 +478,7 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 
 1. **Trace blocks must not have `language-cpp`** — trace text has Chinese + arrows.
 2. **No "Variants / 延伸題" section** — they belong in the 考卷 (一、單選題 的變形應用題).
-3. **New animations use the grid-paper theme** (transparent canvas over the card's CSS grid, rounded cells, handwritten labels) — not dark outlined cells.
+3. **New animations use the grid-paper theme** (transparent canvas over the card's white paper, rounded cells, handwritten labels) — not dark outlined cells, and no grid lines.
 4. **Re-run the generator** after any change to `PROBLEMS` / `CHAPTERS` — sidebars desync silently otherwise.
 5. **SVG `<text>` cannot contain `<strong>`/HTML tags** — use `<tspan font-weight="700">`. Screenshot-check figures.
 6. **`mock.script.json` entries and `mock.html` `.turn` blocks bind by index** — same count, same order. After any transcript edit re-run `make_mock_audio.py`; never hand-edit `window.MOCK_CUES`. Never commit an unheard mp3.

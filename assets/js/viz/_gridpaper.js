@@ -1,12 +1,12 @@
 /* ============================================================
    _gridpaper.js — 方格筆記本主題的 canvas 繪圖工具(所有動畫共用)
-   風格:淡藍細方格紙(由 CSS 畫在卡片上,canvas 透明疊在上面)、
+   風格:白紙(CSS 畫在卡片上,純白、不畫方格;canvas 透明疊在上面)、
          圓角格子、手寫字(霞鶩文楷 TC)、紅筆底線標題、黃色螢光重點。
    載入順序:先 <script src="_gridpaper.js">,再載入各題的 viz JS。
    提供 window.GP:
      GP.C                    調色盤(只用這幾色)
      GP.font(size)           手寫字型字串
-     GP.clear(ctx,w,h)       清空(canvas 保持透明,讓 CSS 方格透出來)
+     GP.clear(ctx,w,h)       清空(canvas 保持透明,露出卡片白底)
      GP.rr(ctx,x,y,w,h,r,o)  圓角框 o={fill,stroke,lw,dash}
      GP.pill(ctx,x,cy,t,o)   膠囊標籤,回傳寬度
      GP.text(ctx,t,x,y,o)    手寫文字,回傳寬度

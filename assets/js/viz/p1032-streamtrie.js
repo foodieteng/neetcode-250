@@ -361,7 +361,7 @@
     if (s.ghost) {
       GP.rr(ctx, slotX(0), top, cell, cell, 5, { stroke: C.line, dash: [3, 3] });
       GP.cross(ctx, slotX(0) + cell / 2, top + cell / 2, cell * 0.34);
-      circle(slotX(0) + cell / 2, top + cell / 2, 8, { fill: '#fffdf6' });   // 紙色小圓:✕ 的四隻腳留著,字母看得到
+      circle(slotX(0) + cell / 2, top + cell / 2, 8, { fill: '#ffffff' });   // 白色小圓:✕ 的四隻腳留著,字母看得到
       GP.text(ctx, s.ghost, slotX(0) + cell / 2, top + cell / 2 + 1, { size: 16, color: C.dim, align: 'center' });
     }
     s.dq.forEach((c, i) => {

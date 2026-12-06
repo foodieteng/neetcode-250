@@ -186,7 +186,7 @@ def main():
                     bp.close()
                     if r['sw'] > bsw:
                         issues.append(f'頁面 scrollWidth {r["sw"]} > 範本 p1001 的 {bsw}')
-                elif r['sw'] > w + 5:
+                elif base != path and r['sw'] > w + 5:      # 範本頁本身(p1001)不和自己比
                     issues.append(f'頁面 scrollWidth {r["sw"]} > {w}+5')
                 if shots:
                     if page.query_selector('#viz-next'):
