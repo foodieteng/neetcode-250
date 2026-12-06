@@ -245,6 +245,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
 1. **審查的是最後一版。** 最近一次 fresh subagent PHASE D 的 PASS,必須是在**最後一次修改之後**跑的。PASS 之後又改了任何字、任何 CSS,就要再開一個新的 subagent 審查改到的頁面(以及共用 CSS 會影響到的其他頁面,例如改 `pitfall-card.css` 要連 p1049 一起看)。
 2. **機械檢查全過:**
    - `python3 scripts/check_classes.py <這次改到的每一頁>` → `0 page(s) with undefined classes`
+   - 改到共用 CSS(`study-card.css`、`components.css` …)或產生的頁面時,再跑 `python3 scripts/check_classes.py --site`(全站,含首頁、分類頁、rating、cheatsheet)→ 也要是 0
    - `python3 scripts/qa_measure.py <題目資料夾>` → `全部 PASS`
    - `python3 scripts/format_code.py --check` → `0 block(s) need fixing, 0 skipped`
    - 頁面上所有數字都能在 PHASE A 事實清單裡找到;找不到的數字要嘛刪掉,要嘛先回去驗證。

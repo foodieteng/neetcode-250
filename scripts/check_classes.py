@@ -4,6 +4,7 @@
 用法:
   python3 scripts/check_classes.py topics/17-math-geometry/problems/p1015/*.html
   python3 scripts/check_classes.py --all        # 掃全部題目頁
+  python3 scripts/check_classes.py --site       # 掃全站(題目頁 + 首頁、分類頁、rating、cheatsheet)
 
 每頁會讀:<link rel=stylesheet> 指到的本機 CSS、頁內 <style>、
 以及 <script src> 指到的本機 JS(JS 用到的 class 只當作「有在用」的 hook,不算定義)。
@@ -69,12 +70,12 @@ def check(path):
     for href in p.css_links:
         if href.startswith("http"):
             continue
-        f = os.path.normpath(os.path.join(base, href))
+        f = os.path.normpath(os.path.join(base, href.split('?')[0].split('#')[0]))   # tracker.css?v=… 之類的版本參數
         if os.path.exists(f):
             defined |= css_classes(open(f, encoding="utf-8").read())
     js_text = ""
     for src in p.js_links:
-        f = os.path.normpath(os.path.join(base, src))
+        f = os.path.normpath(os.path.join(base, src.split('?')[0].split('#')[0]))
         if os.path.exists(f):
             js_text += open(f, encoding="utf-8").read()
     bad = []
@@ -88,6 +89,9 @@ def check(path):
 
 
 def main(argv):
+    if argv[:1] == ["--site"]:
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        argv = sorted(glob.glob(os.path.join(root, "*.html")) + glob.glob(os.path.join(root, "topics", "**", "*.html"), recursive=True))
     if argv[:1] == ["--all"]:
         files = sorted(glob.glob("topics/*/problems/*/*.html"))
     else:
