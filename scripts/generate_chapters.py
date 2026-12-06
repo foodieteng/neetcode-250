@@ -374,7 +374,7 @@ RATING_NOTES = {
         ('p1192','Critical Connections in a Network (Tarjan 求橋)',                  'critical-connections-in-a-network',                               'hard','done'),
     ],
     '14': [
-        ('p1035','Uncrossed Lines',                              'uncrossed-lines',                              'med', 'todo'),
+        ('p1035','Uncrossed Lines',                              'uncrossed-lines',                              'med', 'done'),
     ],
     '17': [
         ('p1015','Smallest Integer Divisible by K',               'smallest-integer-divisible-by-k',               'med', 'done'),

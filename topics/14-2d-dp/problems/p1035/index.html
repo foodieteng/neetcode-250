@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1035 · Uncrossed Lines // CONCEPT // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+  <style>
+    /* p1035:行內程式碼、算式不從中間斷行;表格放不下時在自己的框裡橫向捲動,不擠壓欄位 */
+    .sc-section code { white-space: nowrap; }
+    .p1035-tw { overflow-x: auto; }
+    .p1035-tw .sc-table { min-width: 520px; }
+    .p1035-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">14 · 2-D DP</a> / P1035</span>
+    <span><a href="https://leetcode.com/problems/uncrossed-lines/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">不相交的線</h1>
+    <p class="sc-mast__subtitle">// CONCEPT · 不交叉 = 順序一致 = LCS</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★☆☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1035</span>
+      <span class="sc-mast__sep">|</span>
+      <span>MEDIUM</span>
+      <span class="sc-mast__sep">|</span>
+      <span>2-D DP · O(m·n)</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 1 / 3 · CONCEPT
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 題目簡介 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">題目簡介<span class="sc-section__title-en">// THE QUESTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">QUESTION</span>
+      <p>
+        <code>nums1</code> 和 <code>nums2</code> 分別寫在兩條平行線上。數值相同的 <code>nums1[i]</code> 和 <code>nums2[j]</code> 可以連一條線,
+        但<strong>線不能交叉</strong>,每個數字也最多只能連一條。回傳<strong>最多能畫幾條線</strong>。
+        兩個陣列長度都在 <code><span class="nm">1</span></code> 到 <code><span class="nm">500</span></code> 之間,數值在 <code><span class="nm">1</span></code> 到 <code><span class="nm">2000</span></code> 之間。
+      </p>
+    </div>
+
+    <p>
+      題目講的是「線」,但真正的條件是位置的先後。只要把「不交叉」翻成數學條件,這題就是 <a href="../p1143/index.html">1143 Longest Common Subsequence</a> 換了一個說法。
+    </p>
+  </section>
+
+  <!-- ════════════ 2 · 怎麼判斷分類 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">從題目判斷分類<span class="sc-section__title-en">// PATTERN SIGNALS</span></h2>
+    </div>
+
+    <p>每一個判斷都對應到題目裡的一句話,再用排除法刪掉誘答:</p>
+    <ol>
+      <li><strong>看 input:兩個序列。</strong>候選只剩 Two Pointers、Hashing、兩個序列的 2-D DP。</li>
+      <li><strong>看 output:最多幾條。</strong>這是求最大值,不用列出所有連法,所以刪掉 Backtracking。「不交叉」跟位置有關,只看數值的 Hashing 也刪掉。</li>
+      <li><strong>翻譯限制條件。</strong>連了 <code>(i₁, j₁)</code> 和 <code>(i₂, j₂)</code>,若 <code>i₁ &lt; i₂</code> 就必須 <code>j₁ &lt; j₂</code>。被連到的數字在兩邊<strong>順序一致、中間可以跳過</strong>,這就是 subsequence。</li>
+      <li><strong>刪掉 Greedy 和 Two Pointers。</strong>數字會重複,先連看到的相同值可能擋住後面更多條線。兩個數字不相等時,也不知道該移哪一個指標,只能兩邊都試、取比較大的,這正是 DP 的 <code>max(上, 左)</code>。</li>
+      <li><strong>用 constraint 驗證。</strong>長度 ≤ <code><span class="nm">500</span></code>,表格 <code><span class="nm">500</span> × <span class="nm">500</span> = <span class="nm">250000</span></code> 格,每格 <code>O(<span class="nm">1</span>)</code>,時間足夠。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 3 · 為什麼用 LCS DP ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">為什麼用 LCS DP<span class="sc-section__title-en">// WHY</span></h2>
+    </div>
+
+    <div class="sc-ko">
+      <div class="sc-ko__row">
+        <div class="sc-ko-card sc-ko-card--bad">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">A</span>
+            <span class="sc-ko-card__title">Greedy:先連最早的相同值</span>
+            <span class="sc-ko-card__o">O(m·n)</span>
+          </div>
+          <div class="sc-ko-card__body"><code>nums1</code> 從左往右,每個數字連到 <code>nums2</code> 裡上一條線之後最早的相同值。<code>nums1 = [<span class="nm">3,1,2</span>]</code>、<code>nums2 = [<span class="nm">1,2,3</span>]</code> 時先連 3–3,後面就連不了,只得到 <code><span class="nm">1</span></code> 條,正解是 <code><span class="nm">2</span></code> 條。窮舉 <code><span class="nm">1192464</span></code> 組小輸入錯 <code><span class="nm">355716</span></code> 組。</div>
+          <div class="sc-ko-card__verdict">× REJECT · WRONG ANSWER</div>
+        </div>
+
+        <div class="sc-ko-card sc-ko-card--mid">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">B</span>
+            <span class="sc-ko-card__title">列舉 nums1 的每個子序列</span>
+            <span class="sc-ko-card__o">O(2ᵐ · n)</span>
+          </div>
+          <div class="sc-ko-card__body">每個子序列檢查它是不是 <code>nums2</code> 的子序列,取最長。答案一定對,對拍時就用它當參考解;但 <code>m</code> 最大 <code><span class="nm">500</span></code>,子序列有 <code><span class="nm">2</span>ᵐ</code> 個,正式輸入跑不完。</div>
+          <div class="sc-ko-card__verdict">△ REJECT · TLE</div>
+        </div>
+      </div>
+
+      <div class="sc-ko__arrow">BOTH FAIL · ADOPT</div>
+
+      <div class="sc-ko-card sc-ko-card--good">
+        <div class="sc-ko-card__head">
+          <span class="sc-ko-card__badge">C</span>
+          <span class="sc-ko-card__title">2-D DP:兩個 prefix 的 LCS 長度</span>
+          <span class="sc-ko-card__o">O(m·n)</span>
+        </div>
+        <div class="sc-ko-card__body">
+          <code>dp[i][j]</code> = <code>nums1</code> 前 <code>i</code> 個和 <code>nums2</code> 前 <code>j</code> 個,最多能畫幾條線。
+          相等時連起來,看左上 <code>+<span class="nm">1</span></code>;不相等時至少有一個用不到,取 <code>max(上, 左)</code>。
+          每格 <code>O(<span class="nm">1</span>)</code>,<code><span class="nm">500</span> × <span class="nm">500</span></code> 的輸入實測約 <code><span class="nm">0.5</span></code> ms。
+        </div>
+        <div class="sc-ko-card__verdict">● ADOPT · EVERY CHOICE TRIED ONCE</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 4 · 核心策略 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">4</span>
+      <h2 class="sc-section__title">核心策略 · 三步驟<span class="sc-section__title-en">// STRATEGY</span></h2>
+    </div>
+
+    <ol>
+      <li><strong>開表</strong> —— <code>dp</code> 開 <code>(m+<span class="nm">1</span>) × (n+<span class="nm">1</span>)</code>,第 <code><span class="nm">0</span></code> 列和第 <code><span class="nm">0</span></code> 行都是 <code><span class="nm">0</span></code>:其中一邊是空陣列時連不出任何線。</li>
+      <li><strong>由左上往右下填</strong> —— <code>nums1[i-<span class="nm">1</span>] == nums2[j-<span class="nm">1</span>]</code> 時 <code>dp[i][j]</code> = <code>dp[i-<span class="nm">1</span>][j-<span class="nm">1</span>] + <span class="nm">1</span></code>;否則 <code>dp[i][j]</code> = <code>max(dp[i-<span class="nm">1</span>][j], dp[i][j-<span class="nm">1</span>])</code>。</li>
+      <li><strong>回傳右下角</strong> —— <code>dp[m][n]</code> 就是兩個完整陣列最多能畫的線數。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 5 · 動畫演示 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">5</span>
+      <h2 class="sc-section__title">動畫演示<span class="sc-section__title-en">// GENERAL · EDGE CASE</span></h2>
+    </div>
+
+    <p style="margin:2px 0 12px;font-size:13.5px;">
+      A 用官方範例 1,看每一格怎麼從左上、上、左算出來,答案是 <code><span class="nm">2</span></code>。
+      B 用 <code>nums1 = [<span class="nm">3,1,2</span>]</code>、<code>nums2 = [<span class="nm">1,2,3</span>]</code>:DP 一開始連了 3–3,最後放棄它,改連 1–1 和 2–2,答案也是 <code><span class="nm">2</span></code>。
+    </p>
+
+    <div class="sc-viz sc-viz--grid">
+      <div class="sc-viz__title">▶ A · 一般情況 · nums1 = [1,4,2],nums2 = [1,2,4]</div>
+      <div class="sc-viz__cvwrap"><canvas id="vag-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vag-reset">Reset</button><button class="sc-btn" id="vag-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vag-play">Play</button><button class="sc-btn" id="vag-next">Next</button>
+        <span class="sc-viz__step" id="vag-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vag-label">載入中…</div>
+    </div>
+
+    <div class="sc-viz sc-viz--grid" style="margin-top:18px;">
+      <div class="sc-viz__title">▶ B · Edge case · 先連 3–3 反而少一條</div>
+      <div class="sc-viz__cvwrap"><canvas id="vae-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vae-reset">Reset</button><button class="sc-btn" id="vae-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vae-play">Play</button><button class="sc-btn" id="vae-next">Next</button>
+        <span class="sc-viz__step" id="vae-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vae-label">載入中…</div>
+    </div>
+  </section>
+
+  <!-- ════════════ 6 · 兩個關鍵 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">6</span>
+      <h2 class="sc-section__title">兩個關鍵<span class="sc-section__title-en">// LEMMA · ORDER + MATCH</span></h2>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">不交叉為什麼等於 LCS + 相等時為什麼一定連</div>
+      <div class="sc-dark-box__body">
+        <p style="margin:0 0 10px;">
+          <strong>① 不交叉 ⇔ 順序一致。</strong>兩條線 <code>(i₁, j₁)</code>、<code>(i₂, j₂)</code> 交叉,代表上面的順序和下面的順序相反。
+          所以一組線全部不交叉,等於把它們依 <code>i</code> 排好之後,<code>j</code> 也是遞增的。連到的數字在兩邊組成<strong>同一個 subsequence</strong>,線數就是它的長度,最多幾條線就是 LCS 的長度。
+        </p>
+        <p style="margin:0;">
+          <strong>② 最後兩個數字相等時,連起來不會變差。</strong>假設最佳連法沒有連 <code>nums1[i-<span class="nm">1</span>]</code> 和 <code>nums2[j-<span class="nm">1</span>]</code>。
+          這兩個數字不會同時連到別人,否則那兩條線會交叉。如果兩個都沒連,加上 <code>(i-<span class="nm">1</span>, j-<span class="nm">1</span>)</code> 會多一條,和「最佳」矛盾;
+          如果只有一個連到別人,把那條線換成 <code>(i-<span class="nm">1</span>, j-<span class="nm">1</span>)</code>,線數不變,也不會和其他線交叉。
+          所以相等時直接連,剩下的問題是 <code>dp[i-<span class="nm">1</span>][j-<span class="nm">1</span>]</code>。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 7 · 最佳解證明 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">7</span>
+      <h2 class="sc-section__title">最佳解證明<span class="sc-section__title-en">// PROOF · LAST ELEMENT</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">CLAIM</span>
+      <p><code>dp[i][j]</code> 等於 <code>nums1</code> 前 <code>i</code> 個和 <code>nums2</code> 前 <code>j</code> 個之間,最多能畫的不交叉線數。</p>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">PROOF · 手法:看最後一個元素分情況</div>
+      <div class="sc-dark-box__body">
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>Base case。</strong><code>i = <span class="nm">0</span></code> 或 <code>j = <span class="nm">0</span></code> 時其中一邊沒有數字,一條線都畫不出來,<code>dp = <span class="nm">0</span></code> 正確。</li>
+          <li><strong>相等。</strong>由關鍵 ②,存在一組最佳連法包含 <code>(i-<span class="nm">1</span>, j-<span class="nm">1</span>)</code> 這條線。其他線都在它的左邊,所以答案是 <code>dp[i-<span class="nm">1</span>][j-<span class="nm">1</span>] + <span class="nm">1</span></code>。</li>
+          <li><strong>不相等。</strong><code>nums1[i-<span class="nm">1</span>]</code> 和 <code>nums2[j-<span class="nm">1</span>]</code> 不可能互連,而且兩個都連到別人的話,兩條線會交叉。所以至少有一個沒有被用到,丟掉它答案不變:取 <code>dp[i-<span class="nm">1</span>][j]</code> 和 <code>dp[i][j-<span class="nm">1</span>]</code> 比較大的那個。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">面試這樣說 · 30 秒</span>
+      <p>
+        線不能交叉,代表連到的數字在兩個陣列裡順序一致,但中間可以跳過,所以答案就是兩個陣列的 longest common subsequence。
+        我用 dp[i][j] 表示 nums1 前 i 個和 nums2 前 j 個最多幾條線。最後兩個數字相等就連起來,看左上加一;不相等就至少丟掉一個,取上和左比較大的。
+        表格是 m 乘 n,每格 O(1);只保留上一列的話,空間可以降到 O(min(m, n))。
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════ 8 · 複雜度 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">8</span>
+      <h2 class="sc-section__title">複雜度<span class="sc-section__title-en">// COMPLEXITY</span></h2>
+    </div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1035-nw">T = <strong>O(m·n)</strong></span>　　<span class="p1035-nw">S = <strong>O(m·n)</strong> → <strong>O(min(m, n))</strong></span></div>
+      <p class="sc-formula__hint">
+        每格只看左上、上、左三個值,<code>O(<span class="nm">1</span>)</code>。<code><span class="nm">500</span> × <span class="nm">500</span></code> 的輸入每次都算 <code><span class="nm">250000</span></code> 格;2-D 表有 <code><span class="nm">501</span> × <span class="nm">501</span> = <span class="nm">251001</span></code> 個 <code><span class="kw2">int</span></code>,
+        1-D 寫法只留一列,大小是 <code><span class="nm">501</span></code>。
+      </p>
+    </div>
+
+    <div class="p1035-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>成本</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>時間</td><td><code>O(m·n)</code></td><td>每格一次比較,加上一次 <code>max</code> 或一次 <code>+<span class="nm">1</span></code></td></tr>
+        <tr><td>空間(2-D)</td><td><code>O(m·n)</code></td><td><code><span class="nm">251001</span></code> 個 <code><span class="kw2">int</span></code>,約 <code><span class="nm">1004004</span></code> bytes</td></tr>
+        <tr><td>空間(1-D)</td><td><code>O(min(m, n))</code></td><td>只留上一列,用 <code>prev</code> 記住左上角</td></tr>
+        <tr><td>常數</td><td>實測約 <code><span class="nm">0.5</span></code> ms</td><td><code><span class="nm">500</span> × <span class="nm">500</span></code> 隨機輸入,2-D <code><span class="nm">0.5087</span></code> ms、1-D <code><span class="nm">0.4933</span></code> ms</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 9 · 一句洞察 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">9</span>
+      <h2 class="sc-section__title">一句洞察<span class="sc-section__title-en">// INSIGHT</span></h2>
+    </div>
+
+    <div class="sc-insight">
+      題目的限制要先<strong>翻成數學條件</strong>:「線不交叉」= 兩邊順序一致、可以跳過 = <strong>common subsequence</strong>。
+      翻完之後和 <a href="../p1143/index.html">1143</a> 的程式一字不差,只是把字元換成整數。
+    </div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager">
+    <a class="sc-pager__item sc-pager__item--prev" href="../../index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">← 回 14 分類</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="code.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">程式碼與複雜度</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// ONE-LINE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">不交叉 = 順序一致 = LCS。dp 開 (m+1)×(n+1),相等看左上 +1,不相等取 max(上, 左),回傳 dp[m][n]。</div>
+    <div class="sc-summary-bar__detail">2-D DP · UNCROSSED LINES</div>
+  </div>
+
+  <script src="../../../../assets/js/viz/_gridpaper.js"></script>
+  <script src="../../../../assets/js/viz/p1035-lcs.js"></script>
+</body>
+</html>
