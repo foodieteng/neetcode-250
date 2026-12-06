@@ -67,6 +67,25 @@ def track_cells(num):
     )
 
 
+# 分類下拉選單用的短名稱(欄寬有限;完整名稱放在 option 的 title)
+CAT_SHORT = {
+    '01': 'Arrays/Hash', '02': 'Two Pointers', '03': 'Sliding Win', '04': 'Stack',
+    '05': 'Binary Search', '06': 'Linked List', '07': 'Trees', '08': 'Heap / PQ',
+    '09': 'Backtracking', '10': 'Tries', '11': 'Graphs', '12': 'Adv Graphs',
+    '13': '1-D DP', '14': '2-D DP', '15': 'Greedy', '16': 'Intervals',
+    '17': 'Math/Geo', '18': 'Bit Manip',
+}
+
+
+def cat_cell(num, gen):
+    """演算法分類:使用者自己選(預設空白),選項是 NeetCode 250 的 18 個分類。
+    和時間 / 日期 / 自評 / 註記一樣由 progress-tracker.js 存在 localStorage、可雲端同步(欄位 key = cat)。"""
+    opts = ''.join(f'<option value="{c[0]}" title="{html.escape(c[2])}">{html.escape(CAT_SHORT.get(c[0], c[2]))}</option>'
+                   for c in gen.CHAPTERS)
+    return (f'<td data-label="分類"><select class="trk-select trk-cat" data-trk="cat" data-pid="{num}" '
+            f'aria-label="演算法分類"><option value="">—</option>{opts}</select></td>')
+
+
 def render_row(p, gen):
     e = html.escape
     num = p['id']
@@ -88,6 +107,7 @@ def render_row(p, gen):
         f'<span class="rt-zh">{e(p["zh"])}</span>'
         f'<span class="rt-contest">{kind} {p["contest"][1:]} · {p["q"]}</span></td>'
         f'<td data-label="筆記">{note}</td>'
+        + cat_cell(num, gen) +
         f'{track_cells(num)}'
         f'</tr>'
     )
@@ -182,7 +202,7 @@ TEMPLATE = r'''<!DOCTYPE html>
     .rt-cb { width: 16px; height: 16px; accent-color: var(--success); cursor: pointer; margin: 0; }
     .rt-id { font-family: var(--font-mono); font-weight: 700; color: var(--ink); white-space: nowrap; }
     .rt-rating__num { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--b); }
-    .rt-title { min-width: 260px; }
+    .rt-title { min-width: 224px; }   /* 多了「分類」欄,題目欄讓出 36px,1280 寬仍不溢出 */
     .rt-en { color: var(--ink); border-bottom: none; font-weight: 500; }
     .rt-en:hover { color: var(--rust-bright); }
     .rt-zh { display: block; color: var(--ink-dim); font-size: 12px; margin-top: 2px; }
@@ -196,6 +216,10 @@ TEMPLATE = r'''<!DOCTYPE html>
     .rt-empty { text-align: center; padding: 40px 0; color: var(--concrete); font-family: var(--font-mono); font-size: 12px; }
 
     .rt-table th { white-space: nowrap; }
+    /* 演算法分類(自己選):選了之後框線變鋼青,和填過的時間 / 日期 / 註記一致 */
+    .trk-select.trk-cat { width: 118px; }
+    .rt-table .trk-note { width: 136px; }
+    .trk-select.trk-cat.is-set { border-color: var(--steel); }
 
     /* mobile: tracker.css turns each row into a labelled card — make the
        first four cells one compact line and give the title the full width */
@@ -299,7 +323,7 @@ TEMPLATE = r'''<!DOCTYPE html>
         <span class="stamp">▼ LIST</span>
         <h2>題目清單</h2>
         <div class="article-meta">
-          <span>時間 / 日期 / 自評 / 註記 與分類頁共用 · 可雲端同步</span>
+          <span>分類欄自己選 · 時間 / 日期 / 自評 / 註記 與分類頁共用 · 可雲端同步</span>
         </div>
 
         <div class="rt-tools">
@@ -343,7 +367,7 @@ TEMPLATE = r'''<!DOCTYPE html>
         <div class="table-scroll rt-wrap">
         <table class="rt-table">
           <thead>
-            <tr><th>已解</th><th>難度</th><th>#</th><th>Rating</th><th>題目</th><th>筆記</th><th class="trk-th">時間</th><th class="trk-th">日期</th><th class="trk-th">自評</th><th class="trk-th">註記</th></tr>
+            <tr><th>已解</th><th>難度</th><th>#</th><th>Rating</th><th>題目</th><th>筆記</th><th class="trk-th">分類</th><th class="trk-th">時間</th><th class="trk-th">日期</th><th class="trk-th">自評</th><th class="trk-th">註記</th></tr>
           </thead>
           <tbody id="rt-body">
 __ROWS__
