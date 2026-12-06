@@ -32,6 +32,7 @@ topics/<NN>-<slug>/
   - `url_slug`   : the kebab string in `leetcode.com/problems/<url_slug>/` (e.g. `two-sum`) — powers the "原題 ↗" link
   - `difficulty` : `easy` | `med` | `hard`
   - `status`     : `todo` | `done` | `demo`
+- `RATING_NOTES` — same format as `PROBLEMS`, for **Rating 1800–2100 problems that are not in NeetCode 250**. Their pages live in `topics/<NN>-<slug>/problems/<pXXX>/` like any other problem, but they are **not** listed on category pages, in the sidebar or in the problem counts; only `rating.html`'s 筆記 column links to them (`build_rating_page.py` reads both dicts).
 - `DIFF_NAMES` / `DIFF_COLOR` — difficulty chip labels + colors.
 
 Run after editing:
@@ -134,7 +135,9 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
 
 1. **Identify the category.** Match the problem to one of the 18 categories in `CHAPTERS`. Most map naturally (e.g. sliding-window problem → `03`); ask the user only if ambiguous.
 
-2. **Add / flip the entry in `PROBLEMS[cat]`:**
+   > 🔴 **分類頁只放 NeetCode 250 本身的題目**(使用者 2026-12-06 規則)。題目如果來自 Rating 題單、但不是 NeetCode 250 的題目,條目放進 `RATING_NOTES[cat]`,**不要**放進 `PROBLEMS`;`cat` 仍然選這題用到的演算法分類(決定資料夾位置和 rating 頁的分類標籤)。剛好也是 NeetCode 250 的題目才放 `PROBLEMS`。
+
+2. **Add / flip the entry in `PROBLEMS[cat]`(rating-only 題目改成 `RATING_NOTES[cat]`):**
    ```python
    ('p<num>', '<LeetCode Title>', '<url-slug>', '<difficulty>', 'todo'),  # before content exists
    ('p<num>', '<LeetCode Title>', '<url-slug>', '<difficulty>', 'done'),  # once detail pages exist

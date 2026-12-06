@@ -5,8 +5,9 @@ Reads  assets/data/rating-1800-2100.json   (filtered from zerotrac's
        leetcode_problem_rating data.json: 1800 <= rating <= 2100,
        weekly / biweekly contest number > 100,
        problem number > 1000; official difficulty from doocs/leetcode)
-and    PROBLEMS in scripts/generate_chapters.py (to link problems that
-       already have NeetCode 250 study notes).
+and    PROBLEMS + RATING_NOTES in scripts/generate_chapters.py (to link problems
+       that already have study notes; RATING_NOTES are rating-only problems that
+       are not in NeetCode 250 and do not appear on the category pages).
 
 The table rows are rendered here (static HTML) so the shared
 progress tracker (assets/js/progress-tracker.js — 時間 / 日期 / 自評 / 註記,
@@ -37,7 +38,9 @@ def notes_index(gen):
     """leetcode number -> (relative link to notes, category label) for built problems."""
     slugs = {c[0]: (c[1], c[2]) for c in gen.CHAPTERS}
     found = {}
-    for cid, probs in gen.PROBLEMS.items():
+    # NeetCode 250 的題目 + 只放在 rating 題單的筆記(RATING_NOTES,不進分類頁)
+    sources = list(gen.PROBLEMS.items()) + list(getattr(gen, 'RATING_NOTES', {}).items())
+    for cid, probs in sources:
         cat_slug, cat_title = slugs[cid]
         for pid, _title, _url, _diff, status in probs:
             num = pid[1:]

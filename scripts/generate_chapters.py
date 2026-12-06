@@ -89,7 +89,6 @@ PROBLEMS = {
         ('p229', 'Majority Element II',               'majority-element-ii',               'med', 'done'),
         ('p560', 'Subarray Sum Equals K',             'subarray-sum-equals-k',             'med', 'done'),
         ('p41',  'First Missing Positive',            'first-missing-positive',            'hard','done'),
-        ('p1001','Grid Illumination',                 'grid-illumination',                 'hard','done'),
     ],
     '02': [  # Two Pointers
         ('p344', 'Reverse String',                     'reverse-string',                     'easy','done'),
@@ -228,7 +227,6 @@ PROBLEMS = {
         ('p211', 'Design Add and Search Words Data Structure','design-add-and-search-words-data-structure','med', 'done'),
         ('p2707','Extra Characters in a String',              'extra-characters-in-a-string',              'med', 'done'),
         ('p212', 'Word Search II',                            'word-search-ii',                            'hard','done'),
-        ('p1032','Stream of Characters',                      'stream-of-characters',                      'hard','done'),
     ],
     '11': [  # Graphs
         ('p463', 'Island Perimeter',                                     'island-perimeter',                                     'easy','done'),
@@ -264,7 +262,6 @@ PROBLEMS = {
         ('p1489','Find Critical and Pseudo Critical Edges in Minimum Spanning Tree','find-critical-and-pseudo-critical-edges-in-minimum-spanning-tree','hard','done'),
         ('p2392','Build a Matrix With Conditions',                                  'build-a-matrix-with-conditions',                                  'hard','done'),
         ('p2709','Greatest Common Divisor Traversal',                               'greatest-common-divisor-traversal',                               'hard','done'),
-        ('p1192','Critical Connections in a Network (Tarjan 求橋)',                  'critical-connections-in-a-network',                               'hard','done'),
         ('p1683','Planets and Kingdoms (CSES · SCC / Kosaraju)',                    'https://cses.fi/problemset/task/1683',                            'hard','done'),
     ],
     '13': [  # 1-D Dynamic Programming
@@ -343,7 +340,6 @@ PROBLEMS = {
         ('p50',  'Pow(x, n)',                                     'powx-n',                                        'med', 'todo'),
         ('p43',  'Multiply Strings',                              'multiply-strings',                              'med', 'todo'),
         ('p2013','Detect Squares',                                'detect-squares',                                'med', 'todo'),
-        ('p1015','Smallest Integer Divisible by K',               'smallest-integer-divisible-by-k',               'med', 'done'),
     ],
     '18': [  # Bit Manipulation
         ('p136', 'Single Number',               'single-number',               'easy','todo'),
@@ -356,6 +352,32 @@ PROBLEMS = {
         ('p7',   'Reverse Integer',             'reverse-integer',             'med', 'todo'),
         ('p201', 'Bitwise AND of Numbers Range','bitwise-and-of-numbers-range','med', 'todo'),
         ('p3133','Minimum Array End',           'minimum-array-end',           'med', 'todo'),
+    ],
+}
+
+
+# ============================================================
+#  Rating 題單的筆記(不是 NeetCode 250 的題目)
+# ============================================================
+# 使用者規則(2026-12-06):分類頁只放 NeetCode 250 本身的題目。
+# Rating 1800–2100 的題目如果不是 NeetCode 250 的題目,寫好的筆記只從 rating.html 的「筆記」欄連過去,
+# 不放進分類頁、側欄和題數。頁面仍然放在 topics/<分類>/problems/<pid>/,分類 = 這題用到的演算法。
+# 格式和 PROBLEMS 一樣:category-id → list of (pid, title-en, url_slug, difficulty, status)。
+RATING_NOTES = {
+    '01': [
+        ('p1001','Grid Illumination',                 'grid-illumination',                 'hard','done'),
+    ],
+    '10': [
+        ('p1032','Stream of Characters',                      'stream-of-characters',                      'hard','done'),
+    ],
+    '12': [
+        ('p1192','Critical Connections in a Network (Tarjan 求橋)',                  'critical-connections-in-a-network',                               'hard','done'),
+    ],
+    '14': [
+        ('p1035','Uncrossed Lines',                              'uncrossed-lines',                              'med', 'todo'),
+    ],
+    '17': [
+        ('p1015','Smallest Integer Divisible by K',               'smallest-integer-divisible-by-k',               'med', 'done'),
     ],
 }
 
