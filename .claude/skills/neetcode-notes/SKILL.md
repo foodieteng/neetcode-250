@@ -79,7 +79,7 @@ Runs first and blocks everything else, because every page quotes its numbers. Th
 | Agent | Owns |
 | --- | --- |
 | **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) with **two instances — 一般情況 from `Trace(一般)` and edge case from `Trace(edge)`** (step 5 · 🎬). Verify with **`python3 scripts/qa_viz.py <題目資料夾> [--page <測試頁>]`** — do not write a new measuring script — and iterate until it prints `全部 PASS`; then look at 3–4 of its `--shots`. Hand it Integration steps 5–6 + the theme section + Animation rules. **預算 15 分鐘;量測範圍就是 `qa_viz.py` 的範圍,不要自己加寬度或步驟。** Return the JS path + the `qa_viz.py` table — PHASE D reuses it (see PHASE D scope). |
-| **B2 · mock + 語音** | Write the transcript directly as `mock.html` (the `leetcode-mock-png` dialogue spec + dark template, no PNG render), write `mock.script.json`, run `python3 scripts/make_mock_audio.py <dir> --check` (offline prose-vs-script check); the full build → `mock.mp3` only on a local machine (step 7 · Audio build); screenshot-check 880 + 390. Hand it the fact sheet + the exact C++ + Integration step 7 verbatim. |
+| **B2 · mock + 語音** | Write the transcript directly as `mock.html` (the `leetcode-mock-png` dialogue spec + dark template, no PNG render), write `mock.script.json`, run `python3 scripts/make_mock_audio.py <dir> --check` (offline prose-vs-script check), then the full build → `mock.mp3` (step 7 · Audio build — 雲端也做得出來); screenshot-check 880 + 390. Hand it the fact sheet + the exact C++ + Integration step 7 verbatim. |
 
 These two touch disjoint files and neither reads the other's output, so they parallelize cleanly. The main thread writes the three pages (PHASE C) **while B1 and B2 run** — it does not wait for them.
 
@@ -124,7 +124,7 @@ Main thread fixes every flagged issue and re-runs PHASE D (scoped, see above) un
 - **每個 A agent 給預算:單項檢查 ≤ ~90 秒。** 空間大就用編譯過的 C++ 窮舉,不用 Python;尺寸取預算內跑得完的,回報實際測的組數。五個驗完的變體勝過十一個驗一半的。
 - **Sheet 一到,B1 + B2 在同一則訊息發出**,主線程同時寫三頁。
 - **截圖同一個 session 抓完**:一個寬度開一次頁面,mid-step 和 final 在同一次裡抓,不要每張圖重啟瀏覽器。
-- **雲端 sandbox 不做 mp3**(step 7 · Audio build)。
+- **mp3 一定要做,雲端也一樣**(step 7 · Audio build):8 分鐘的 mp3 約 1 分鐘。
 - **程式碼上色用腳本:** `python3 scripts/cpp_spans.py <file.cpp>` 輸出帶 `k/t/f/s/n/c/p` spans 的 HTML,貼進 `<pre class="sc-code">`(mock 的 code box 也用同一份)。貼完看一眼顏色。
 
 ### 🚫 Never parallelize these
@@ -211,9 +211,9 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    ```bash
    python3 scripts/make_mock_audio.py topics/<NN>-<slug>/problems/<pXXX>
    ```
-   edge-tts per turn → 0.45 s gaps → ffmpeg concat → `mock.mp3`, cue offsets written into `mock.html`. **雲端 sandbox 不做 mp3:** 語音合成走 WebSocket,雲端的網路 proxy 不支援,試了也會失敗 —— 不要重試或繞路。只跑 `--check`,交付 `mock.html` + `mock.script.json`,在回報裡請使用者在本機跑上面那行再 push mp3。 Voices: **two different people drawn from the Plus-grade Microsoft multilingual pool** (Andrew / Ava / Brian / Emma — the natural ones; same family NaturalReaders sells as Plus Voices), seeded by the problem number: stable across re-runs, roles not gender-fixed, speakers always differ. Don't add the older single-language voices (Guy/Jenny/Aria/Christopher…) back — noticeably more robotic. **Never commit a silent or partial mp3.**
+   edge-tts per turn → 0.45 s gaps → ffmpeg concat → `mock.mp3`, cue offsets written into `mock.html`. **雲端 sandbox 也做得出來**(2026-12-06 實測 P1035、P1032):之前失敗是因為 edge-tts 不信任 session proxy 的憑證(`CERTIFICATE_VERIFY_FAILED`),不是 WebSocket 被擋;腳本現在會自動改用 `~/.ccr/ca-bundle.crt`(或 `SSL_CERT_FILE`)。缺套件就 `pip install edge-tts`。**🔴 沒有 `mock.mp3` 就不准 push 這一題** —— 頁面上的播放器會顯示 0:00、點任何一句都沒有聲音。真的做不出來(語音服務連不上)時:停下來告訴使用者原因,頁面先不要 push。 Voices: **two different people drawn from the Plus-grade Microsoft multilingual pool** (Andrew / Ava / Brian / Emma — the natural ones; same family NaturalReaders sells as Plus Voices), seeded by the problem number: stable across re-runs, roles not gender-fixed, speakers always differ. Don't add the older single-language voices (Guy/Jenny/Aria/Christopher…) back — noticeably more robotic. **Never commit a silent or partial mp3.**
 
-   **Spot-check (mandatory, 本機產生 mp3 時):** listen to the first ~20 s and one code-explanation turn; the script prints total duration (expect ~6–8 min); click two turns in `mock.html` and confirm the seek lands on the right sentence.
+   **Spot-check (mandatory):** the script prints total duration (expect ~6–8 min) and `N cues written` (N = turn 數);`ffmpeg -i mock.mp3 -af volumedetect -f null -` 的 `mean_volume` 要高於 −40 dB(不是靜音);在 `mock.html` 點兩句,確認播放器跳到對應的時間。能聽的環境再聽開頭 20 秒。
 
    Link it from `code.html` right after the code window:
    ```html
@@ -250,8 +250,9 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    - 頁面上所有數字都能在 PHASE A 事實清單裡找到;找不到的數字要嘛刪掉,要嘛先回去驗證。
 3. **看 diff:** `git status --short` 和 `git diff --stat` 只能有這次要改的檔案(不能夾帶暫存檔、截圖、/tmp 腳本);`git diff` 快速掃過一遍,確認沒有誤刪段落。
 4. **重做舊題時,整頁都要過一遍,不只改到的那節。** 舊頁面常有早期的壞元件(例如 P1001 第 2 節用了沒定義的 `sc-ko__card`,在網站上一直顯示成純文字)。`check_classes.py` 掃整個題目資料夾,把舊問題一起修掉再 push。
-5. **產生的頁面要更新:** 狀態改成 `done`、`generate_chapters.py`、`build_rating_page.py` 都跑過。
-6. **Push 之後確認網站:** 等 GitHub Pages 更新(通常 1–2 分鐘),用 WebFetch 或瀏覽器開線上網址,確認看到的是新版(例如新的章節標題、PITFALL 卡、段考卷),再把網址給使用者。還沒更新完就說明「網站還在更新」,不要說已上線。
+5. **語音檔在:** 這次 push 的每一題,`mock.html` 旁邊都有 `mock.mp3`,而且 `mock.html` 裡的 `window.MOCK_CUES` 不是空的(`qa_measure.py` 會檢查)。
+6. **產生的頁面要更新:** 狀態改成 `done`、`generate_chapters.py`、`build_rating_page.py` 都跑過。
+7. **Push 之後確認網站:** 等 GitHub Pages 更新(通常 1–2 分鐘),用 WebFetch 或瀏覽器開線上網址,確認看到的是新版(例如新的章節標題、PITFALL 卡、段考卷),再把網址給使用者。還沒更新完就說明「網站還在更新」,不要說已上線。
 
 ## 🟦 方格筆記本動畫主題(Grid-paper theme — default for every animation)
 

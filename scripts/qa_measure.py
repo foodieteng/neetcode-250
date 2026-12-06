@@ -17,7 +17,8 @@
   6. review.html 段考卷:程式碼區在 ≥ 900px 不用橫向捲動、每行縮排是 4 的倍數、填空格放得下正解(短格)、
      4 欄選項沒有折行(390px 以上)、動畫觀察題(ep-viz)的 canvas 高度每步相同;
      說明區高度會變動只印「(提醒)」,不算 FAIL
-  7. 任何頁面:沒有 class 未定義的元件請另外跑 scripts/check_classes.py
+  7. mock.html:旁邊要有 mock.mp3,而且 window.MOCK_CUES 不是空的
+  8. 任何頁面:沒有 class 未定義的元件請另外跑 scripts/check_classes.py
 
 字型:Google Fonts 連不到時(雲端 sandbox),自動改用本機的 @fontsource/lxgw-wenkai-tc。
   找的順序:環境變數 NC_FONT_DIR(指向含 400.css 的資料夾)→ /tmp/fs/node_modules/@fontsource/lxgw-wenkai-tc
@@ -253,6 +254,11 @@ def main():
                         issues.append(f'頁面 scrollWidth {r["sw"]} > 範本 p1001 的 {bsw}')
                 elif base != path and r['sw'] > w + 5:      # 範本頁本身(p1001)不和自己比
                     issues.append(f'頁面 scrollWidth {r["sw"]} > {w}+5')
+                if name == 'mock.html':
+                    if not (pdir / 'mock.mp3').exists():
+                        issues.append('沒有 mock.mp3(跑 python3 scripts/make_mock_audio.py <題目資料夾>;沒有語音檔不可以 push)')
+                    elif not page.evaluate('Array.isArray(window.MOCK_CUES) && window.MOCK_CUES.length > 0'):
+                        issues.append('window.MOCK_CUES 是空的(重跑 make_mock_audio.py)')
                 if shots:
                     for pf in anim_prefixes(page):      # 每支動畫都停在中間步驟(重疊常藏在這裡)
                         for _ in range(3):

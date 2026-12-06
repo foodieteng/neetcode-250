@@ -38,7 +38,18 @@ def dur(path):
          "-of", "csv=p=0", path]).strip())
 
 
+def trust_session_ca():
+    """雲端 sandbox:對外連線經過 proxy,憑證由 session 自己的 CA 簽發。edge-tts 只信任 certifi 的清單,
+    會出現 CERTIFICATE_VERIFY_FAILED。有 CA bundle 時改用它(SSL_CERT_FILE,或 ~/.ccr/ca-bundle.crt);
+    本機沒有這個檔案,行為不變。憑證驗證照常進行,沒有關掉。"""
+    ca = os.environ.get("SSL_CERT_FILE") or os.path.expanduser("~/.ccr/ca-bundle.crt")
+    if os.path.isfile(ca):
+        import certifi
+        certifi.where = lambda: ca
+
+
 async def synth(entries, iv, cd, tmp, workers=4):
+    trust_session_ca()
     import edge_tts
     proxy = os.environ.get("HTTPS_PROXY") or os.environ.get("https_proxy")
     sem = asyncio.Semaphore(workers)  # ~4.2 s/turn serial; 4-way ≈ 3× faster
