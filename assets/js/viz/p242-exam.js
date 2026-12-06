@@ -25,7 +25,7 @@
   let ans = null;
   // ① 比長度
   steps.push({ ph: 0, si: -1, ti: -1, hit: -1, f: snap(), ans,
-    cue: '① 比長度', txt: 's 和 t 的長度都是 <mark>' + S.length + '</mark>,不會在第一行就回傳 false。' });
+    cue: '① 比長度', txt: 's 和 t 的長度都是 <mark>' + S.length + '</mark>，不會在第一行就回傳 false。' });
   // ② 建表
   for (let i = 0; i < S.length; i++) {
     const c = S[i], fresh = !(c in freq);
@@ -33,7 +33,7 @@
     const old = freq[c]; freq[c]++;
     steps.push({ ph: 1, si: i, ti: -1, hit: keys.indexOf(c), f: snap(), ans,
       cue: '② 建表 · s[' + i + '] = ' + q(c),
-      txt: (fresh ? '表裡還沒有 ' + q(c) + ',先建一格 0,' : '') +
+      txt: (fresh ? '表裡還沒有 ' + q(c) + '，先建一格 0，' : '') +
         nw('freq[' + q(c) + '] 從 ' + old + ' 加到 <mark>' + freq[c] + '</mark>') + '。' });
   }
   // ③ 消耗
@@ -50,14 +50,14 @@
     if (freq[c] < 0) { fail = true; ans = false; }
     steps.push({ ph: 2, si: S.length, ti: i, hit: keys.indexOf(c), f: snap(), ans,
       cue: '③ 消耗 · t[' + i + '] = ' + q(c),
-      txt: '表裡有 ' + q(c) + ',' + nw('--freq[' + q(c) + '] = <mark>' + freq[c] + '</mark>') +
-        (fail ? ',小於 0 → 回傳 <mark>false</mark>。' : ',沒有小於 0,繼續。') });
+      txt: '表裡有 ' + q(c) + '，' + nw('freq[' + q(c) + '] 減 1 後是 <mark>' + freq[c] + '</mark>') +
+        (fail ? '，小於 0 → 回傳 <mark>false</mark>。' : '，沒有小於 0，繼續。') });
   }
   // ④ 回傳
   if (!fail) {
     ans = true;
     steps.push({ ph: 3, si: S.length, ti: T.length, hit: -1, f: snap(), ans,
-      cue: '④ 回傳', txt: 't 的字元全部處理完,沒有次數變成負數 → 回傳 <mark>true</mark>。' });
+      cue: '④ 回傳', txt: 't 的字元全部處理完，沒有次數變成負數 → 回傳 <mark>true</mark>。' });
   }
 
   // ---- 版面:邏輯寬 500,依實際寬度等比縮放 ----
