@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
 
   <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/pitfall-card.css" />
   <style>
     /* p1015:行內程式碼、算式不從中間斷行;表格放不下時在自己的框裡橫向捲動 */
     .sc-section code { white-space: nowrap; }
@@ -17,7 +18,6 @@
     .p1015-tw .sc-table { min-width: 520px; }
     .p1015-nw { white-space: nowrap; display: inline-block; }
     .sc-section__title-en { display: inline-block; white-space: nowrap; }
-    .sc-trace + .sc-trace, .sc-trace + .sc-insight { margin-top: 15px; }
     @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
   </style>
 </head>
@@ -127,98 +127,67 @@
     </table></div>
   </section>
 
-  <!-- ════════════ 3 · 邊界與陷阱 ════════════ -->
+  <!-- ════════════ 3 · 陷阱圖解 ════════════ -->
   <section class="sc-section">
     <div class="sc-section__head">
       <span class="sc-section__num">3</span>
-      <h2 class="sc-section__title">邊界與陷阱<span class="sc-section__title-en">// PITFALLS · 實測反例</span></h2>
+      <h2 class="sc-section__title">陷阱圖解<span class="sc-section__title-en">// PITFALLS</span></h2>
+    </div>
+    <p>每張卡都是把程式改壞一處，對 <code>k = <span class="nm">1</span> … <span class="nm">100000</span></code> 全部跑一遍、和正解比對找到的最小反例。</p>
+
+    <div class="pk-list">
+
+      <div class="pk" data-n="1">
+        <div class="pk__title">先更新再檢查</div>
+        <div class="pk__diff">
+          <div class="pk__del">// 先更新 r，再檢查 r % k</div>
+          <div class="pk__add">// 先檢查 r % k，再更新 r<span class="pk__hint">← 第 len 輪看 len 位</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><code>k = <span class="nm">3</span></code>。</span><span class="pk__nw">每一輪檢查的 <code>r</code>：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag"></span><span class="pk__cells"><span class="pk__idx">第1輪</span><span class="pk__idx">第2輪</span><span class="pk__idx">第3輪</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__ok">先檢查 ✓</span><span class="pk__cells"><span class="pk__cell">1</span><span class="pk__cell">2</span><span class="pk__cell pk__cell--on">0</span></span><span class="pk__note"><span class="pk__nw">依序是 1、11、111</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__red">先更新 ✗</span><span class="pk__cells"><span class="pk__cell">2</span><span class="pk__cell pk__cell--bad">0</span></span><span class="pk__note pk__red"><span class="pk__nw">第 1 輪就在檢查 11，</span><span class="pk__nw">每一輪都多算一位</span></span></div>
+        </div>
+        <div class="pk__p">更新放在前面，第 <code>len</code> 輪檢查的其實是 <span class="pk__nw"><code>len + <span class="nm">1</span></code> 位</span>，<strong>答案整體少 1</strong>（<code>k = <span class="nm">7</span></code> 得 <code><span class="nm">5</span></code>，正解 <code><span class="nm">6</span></code>）。<span class="pk__nw">窮舉錯 <code><span class="nm">39999</span> / <span class="nm">100000</span></code> 組</span>。</div>
+        <div class="pk__score"><span>得到 <b class="pk__red"><span class="pk__circ">2</span></b></span><span>正解 <b class="pk__ok">3</b></span></div>
+      </div>
+
+      <div class="pk" data-n="2">
+        <div class="pk__title">上限少一輪</div>
+        <div class="pk__diff">
+          <div class="pk__del">for (int len = 1; len &lt; k; len++)</div>
+          <div class="pk__add">for (int len = 1; len &lt;= k; len++)<span class="pk__hint">← 答案可能剛好等於 k</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><code>k = <span class="nm">1</span></code>。</span><span class="pk__nw">第 1 輪有沒有跑：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag"></span><span class="pk__cells"><span class="pk__idx">第1輪</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__ok">len ≤ k ✓</span><span class="pk__cells"><span class="pk__cell pk__cell--on">0</span></span><span class="pk__note"><span class="pk__nw">1 % 1 = 0，</span><span class="pk__nw">回傳 1</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__red">len &lt; k ✗</span><span class="pk__cells"><span class="pk__cell pk__cell--bad">·</span></span><span class="pk__note pk__red"><span class="pk__nw">1 &lt; 1 不成立，</span><span class="pk__nw">一輪都沒跑</span></span></div>
+        </div>
+        <div class="pk__p">錯的剛好是<strong>答案等於 <code>k</code></strong> 的那幾組：<code><span class="nm">1</span>, <span class="nm">3</span>, <span class="nm">9</span>, …, <span class="nm">59049</span></code>（3 的 0 到 10 次方），<span class="pk__nw">少一輪就漏掉</span>。<span class="pk__nw">窮舉錯 <code><span class="nm">11</span> / <span class="nm">100000</span></code> 組</span>。</div>
+        <div class="pk__score"><span>得到 <b class="pk__red"><span class="pk__circ">-1</span></b></span><span>正解 <b class="pk__ok">1</b></span></div>
+      </div>
+
+      <div class="pk" data-n="3">
+        <div class="pk__title">檢查 r 沒有先取模</div>
+        <div class="pk__diff">
+          <div class="pk__del">if (r == 0) return len;</div>
+          <div class="pk__add">if (r % k == 0) return len;<span class="pk__hint">← 初值 r = 1 還沒取過模</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><code>k = <span class="nm">1</span></code>。</span><span class="pk__nw">第 1 輪拿來判斷的值：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag"></span><span class="pk__cells"><span class="pk__idx">第1輪</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__ok">r % k ✓</span><span class="pk__cells"><span class="pk__cell pk__cell--on">0</span></span><span class="pk__note"><span class="pk__nw">1 % 1 = 0，</span><span class="pk__nw">回傳 1</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__red">r ✗</span><span class="pk__cells"><span class="pk__cell pk__cell--bad">1</span></span><span class="pk__note pk__red"><span class="pk__nw">r 還是 1，不是 0；</span><span class="pk__nw">下一輪就超過上限</span></span></div>
+        </div>
+        <div class="pk__p">之後每次更新都有 <code>% k</code>，只有<strong>第 1 輪的初值 <code><span class="nm">1</span></code></strong> 沒取過模，所以只錯 <code>k = <span class="nm">1</span></code>。<span class="pk__nw">窮舉錯 <code><span class="nm">1</span> / <span class="nm">100000</span></code> 組</span>。</div>
+        <div class="pk__score"><span>得到 <b class="pk__red"><span class="pk__circ">-1</span></b></span><span>正解 <b class="pk__ok">1</b></span></div>
+      </div>
+
     </div>
 
-    <p style="font-size:13.5px;">每一列都是把程式改壞一個地方後,對 <code>k = <span class="nm">1</span> … <span class="nm">100000</span></code> 全部跑一遍、和正解比對找到的<strong>最小反例</strong>。</p>
-
-    <div class="p1015-tw"><table class="sc-table">
-      <thead><tr><th>改壞的地方</th><th>錯幾組 / 最小反例</th><th>正解與原因</th></tr></thead>
-      <tbody>
-        <tr>
-          <td><strong>上限寫成 <code>len &lt; k</code></strong></td>
-          <td><code><span class="nm">11</span> / <span class="nm">100000</span></code>,<code>k = <span class="nm">1</span></code> → <code>-<span class="nm">1</span></code></td>
-          <td><code><span class="nm">1</span></code>。錯的剛好是答案等於 <code>k</code> 的 11 個:<code><span class="nm">1</span>, <span class="nm">3</span>, <span class="nm">9</span>, …, <span class="nm">59049</span></code>(3 的 0 到 10 次方),少一輪就漏掉</td>
-        </tr>
-        <tr>
-          <td><strong>上限寫成 <code>len &lt;= k / <span class="nm">2</span></code></strong></td>
-          <td><code><span class="nm">4991</span> / <span class="nm">100000</span></code>,<code>k = <span class="nm">1</span></code> → <code>-<span class="nm">1</span></code></td>
-          <td><code><span class="nm">1</span></code>。例如 <code>k = <span class="nm">7</span></code> 得 <code>-<span class="nm">1</span></code>(正解 <code><span class="nm">6</span></code>):答案可以接近 <code>k</code></td>
-        </tr>
-        <tr>
-          <td><strong>檢查寫成 <code>r == <span class="nm">0</span></code></strong></td>
-          <td><code><span class="nm">1</span> / <span class="nm">100000</span></code>,<code>k = <span class="nm">1</span></code> → <code>-<span class="nm">1</span></code></td>
-          <td><code><span class="nm">1</span></code>。<code>r</code> 初值 1 沒先取模,<code>k = <span class="nm">1</span></code> 時第 1 輪就該整除</td>
-        </tr>
-        <tr>
-          <td><strong>先更新再檢查</strong></td>
-          <td><code><span class="nm">39999</span> / <span class="nm">100000</span></code>,<code>k = <span class="nm">3</span></code> → <code><span class="nm">2</span></code></td>
-          <td><code><span class="nm">3</span></code>。第 1 輪檢查的已經是 <code><span class="nm">11</span></code>,答案整體少 1(<code>k = <span class="nm">7</span></code> 得 <code><span class="nm">5</span></code>)</td>
-        </tr>
-        <tr>
-          <td><strong>不取模,用 <code><span class="kw2">int</span></code> 存 n</strong></td>
-          <td><code><span class="nm">39965</span> / <span class="nm">100000</span></code>,<code>k = <span class="nm">17</span></code> → <code>-<span class="nm">1</span></code></td>
-          <td><code><span class="nm">16</span></code>。算第 11 個 1 時溢位(UBSan 實測);之後還會給假答案,如 <code>k = <span class="nm">25</span></code> → <code><span class="nm">25</span></code>(正解 <code>-<span class="nm">1</span></code>)</td>
-        </tr>
-        <tr>
-          <td><strong>不取模,用 <code>long long</code></strong></td>
-          <td><code><span class="nm">39949</span> / <span class="nm">100000</span></code>,<code>k = <span class="nm">23</span></code> → <code><span class="nm">23</span></code></td>
-          <td><code><span class="nm">22</span></code>。撐到 19 個 1,算第 20 個 1 時溢位</td>
-        </tr>
-        <tr>
-          <td><strong><code><span class="kw2">while</span> (<span class="kw2">true</span>)</code> 沒上限,只特判偶數</strong></td>
-          <td><code>k = <span class="nm">5</span></code> 停不下來(跑了約 <code><span class="nm">1</span>.9e9</code> 輪仍未回傳)</td>
-          <td><code>-<span class="nm">1</span></code>。<code>k = <span class="nm">5</span></code> 時 <code>r</code> 一直是 1;5 的倍數也要特判,或乾脆用 <code>k</code> 輪上限</td>
-        </tr>
-      </tbody>
-    </table></div>
-
-    <div class="sc-insight">
-      另一種寫法 <strong><code>r = <span class="nm">0</span></code> 起跳、先更新再檢查 <code>r == <span class="nm">0</span></code></strong>,對 <code><span class="nm">100000</span></code> 組全對 —— 它的第 1 輪更新後就是 <code><span class="nm">1</span></code>,和原寫法對齊。
-      兩種寫法擇一,重點是「第 <code>len</code> 輪檢查的,真的是 <code>len</code> 位全 1 數的餘數」。
-    </div>
-  </section>
-
-  <!-- ════════════ 4 · 細節走讀 ════════════ -->
-  <section class="sc-section">
-    <div class="sc-section__head">
-      <span class="sc-section__num">4</span>
-      <h2 class="sc-section__title">細節走讀<span class="sc-section__title-en">// WALKTHROUGH</span></h2>
-    </div>
-
-    <div class="sc-trace"><span class="sc-trace__head">// CASE 1: k = 7(找得到)</span>
-len=1  r=1  1%7≠0 → r=(1·10+1)%7  = 4
-len=2  r=4  4%7≠0 → r=(4·10+1)%7  = 6
-len=3  r=6  6%7≠0 → r=(6·10+1)%7  = 5
-len=4  r=5  5%7≠0 → r=(5·10+1)%7  = 2
-len=5  r=2  2%7≠0 → r=(2·10+1)%7  = 0
-len=6  r=0  0%7==0 → return 6
-<span class="sc-trace__out">// OUTPUT: 6(111111 = 7 × 15873)</span></div>
-
-    <div class="sc-trace"><span class="sc-trace__head">// CASE 2: k = 6(找不到)</span>
-len=1  r=1 → 5
-len=2  r=5 → 3
-len=3  r=3 → 1   ← 回到第 1 輪的 1
-len=4  r=1 → 5
-len=5  r=5 → 3
-len=6  r=3 → 1
-len=7 &gt; k,離開迴圈
-<span class="sc-trace__out">// OUTPUT: -1(1, 5, 3 一直循環,從沒碰到 0)</span></div>
-
-    <div class="sc-trace"><span class="sc-trace__head">// CASE 3: k = 3(官方範例)</span>
-len=1  r=1 → 2
-len=2  r=2 → 0
-len=3  r=0 → return 3
-<span class="sc-trace__out">// OUTPUT: 3(111 = 3 × 37)</span></div>
-
-    <div class="sc-insight">
-      <code>k = <span class="nm">6</span></code> 在第 4 輪就已經重複,但程式不記看過哪些餘數,照樣跑滿 6 輪才回傳 <code>-<span class="nm">1</span></code>。
-      這沒關係:鴿籠原理保證 <code>k</code> 輪一定夠,用一個上限換掉一個 <code>set</code>,程式更短、空間 <code>O(<span class="nm">1</span>)</code>。
-    </div>
+    <div class="pk-aside">小提醒：另外幾種寫法也都有反例——<span class="pk__nw">不取模、用 <code><span class="kw2">int</span></code> 存整個全 1 數</span>（<span class="pk__nw"><code>k = <span class="nm">17</span></code> 得 <code>-<span class="nm">1</span></code>，正解 <code><span class="nm">16</span></code></span>，算第 11 個 1 時溢位）、<span class="pk__nw">改用 <code>long long</code></span>（<span class="pk__nw"><code>k = <span class="nm">23</span></code> 得 <code><span class="nm">23</span></code>，正解 <code><span class="nm">22</span></code></span>）、<span class="pk__nw">上限寫成 <code>len &lt;= k / <span class="nm">2</span></code></span>（<span class="pk__nw"><code>k = <span class="nm">7</span></code> 得 <code>-<span class="nm">1</span></code>，正解 <code><span class="nm">6</span></code></span>）、<span class="pk__nw"><code><span class="kw2">while</span> (<span class="kw2">true</span>)</code> 沒有上限</span>（<span class="pk__nw"><code>k = <span class="nm">5</span></code> 停不下來</span>）。<span class="pk__nw"><code>r = <span class="nm">0</span></code> 起跳、先更新再檢查 <code>r == <span class="nm">0</span></code></span> 的寫法<span class="pk__nw">對 100000 組全對</span>，它第 1 輪更新後就是 <code><span class="nm">1</span></code>，和原寫法對齊。<span class="pk__nw"><code>k = <span class="nm">6</span></code> 第 4 輪就回到餘數 1</span>，程式照樣跑滿 6 輪才回傳 <code>-<span class="nm">1</span></code>（見概念頁動畫 B）：鴿籠原理保證 <code>k</code> 輪一定夠，用一個上限換掉一個 <code>set</code>。</div>
   </section>
 
   <!-- ── pager ── -->
