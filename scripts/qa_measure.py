@@ -11,8 +11,8 @@
   2. code.html 陷阱卡:.pk__diff scrollWidth ≤ clientWidth、卡片內沒有元素超出卡片、
      標籤文字(.pk__tag)離格子 ≥ 12px、分數列在同一行
   3. review.html:先把所有 <details> 打開(等同交卷後),再量一次 scrollWidth
-  4. index.html 的方格筆記本動畫(#viz-canvas):逐步按 Next 走完所有步驟,
-     canvas 高度和 #viz-label 高度必須每步相同、.sc-viz__cvwrap 不可橫向溢出
+  4. 頁面上每一支方格主題動畫(.sc-viz--grid 裡的 <前綴>-canvas,例如 viz / vag 一般情況 / vae edge case):逐支逐步按 Next 走完,
+     canvas 高度和 <前綴>-label 高度必須每步相同、.sc-viz__cvwrap 不可橫向溢出
   5. 任何頁面:沒有 class 未定義的元件請另外跑 scripts/check_classes.py
 
 字型:Google Fonts 連不到時(雲端 sandbox),自動改用本機的 @fontsource/lxgw-wenkai-tc。
@@ -112,33 +112,40 @@ def open_page(browser, path, width, font_dir):
     return page
 
 
+def anim_prefixes(page):
+    """頁面上每一支動畫的 ID 前綴(viz / vag / vae / vbg …):有 <prefix>-canvas 且有 <prefix>-next 才算。"""
+    return page.evaluate("""() => [...document.querySelectorAll('.sc-viz--grid canvas[id$="-canvas"]')]   // 只管方格主題動畫卡;舊版 canvas 照規則靠橫向捲動,考卷的 ep-viz 也不在此規則內
+        .map(c => c.id.slice(0, -'-canvas'.length))
+        .filter(p => document.getElementById(p + '-next') && document.getElementById(p + '-step'))""")
+
+
 def check_animation(page):
-    """逐步走完動畫:canvas / label 高度每步相同、cvwrap 不溢出。回傳問題清單。"""
+    """逐支、逐步走完動畫:canvas / label 高度每步相同、cvwrap 不溢出。回傳問題清單。"""
     issues = []
-    if not page.query_selector('#viz-canvas') or not page.query_selector('#viz-next'):
-        return issues
-    step_txt = page.inner_text('#viz-step')
-    m = re.search(r'/\s*(\d+)', step_txt)
-    total = int(m.group(1)) if m else 0
-    page.click('#viz-reset')
-    heights, labels = set(), set()
-    for k in range(total + 1):
-        h = page.evaluate("""() => {
-          const c = document.getElementById('viz-canvas'), w = c.closest('.sc-viz__cvwrap'), l = document.getElementById('viz-label');
-          return [Math.round(c.getBoundingClientRect().height), Math.round(l.getBoundingClientRect().height),
-                  w ? w.scrollWidth - w.clientWidth : 0];
-        }""")
-        heights.add(h[0]); labels.add(h[1])
-        if h[2] > 0:
-            issues.append(f'動畫第 {k} 步 .sc-viz__cvwrap 橫向溢出 {h[2]}px')
-            break
-        if k < total:
-            page.click('#viz-next')
-    if len(heights) > 1:
-        issues.append(f'動畫 canvas 高度會變動:{sorted(heights)}')
-    if len(labels) > 1:
-        issues.append(f'動畫說明區高度會變動:{sorted(labels)}')
-    page.click('#viz-reset')
+    for p in anim_prefixes(page):
+        tag = '動畫' if p == 'viz' else f'動畫 {p}'
+        step_txt = page.inner_text(f'#{p}-step')
+        m = re.search(r'/\s*(\d+)', step_txt)
+        total = int(m.group(1)) if m else 0
+        page.click(f'#{p}-reset')
+        heights, labels = set(), set()
+        for k in range(total + 1):
+            h = page.evaluate("""(p) => {
+              const c = document.getElementById(p + '-canvas'), w = c.closest('.sc-viz__cvwrap'), l = document.getElementById(p + '-label');
+              return [Math.round(c.getBoundingClientRect().height), l ? Math.round(l.getBoundingClientRect().height) : 0,
+                      w ? w.scrollWidth - w.clientWidth : 0];
+            }""", p)
+            heights.add(h[0]); labels.add(h[1])
+            if h[2] > 0:
+                issues.append(f'{tag}第 {k} 步 .sc-viz__cvwrap 橫向溢出 {h[2]}px')
+                break
+            if k < total:
+                page.click(f'#{p}-next')
+        if len(heights) > 1:
+            issues.append(f'{tag} canvas 高度會變動:{sorted(heights)}')
+        if len(labels) > 1:
+            issues.append(f'{tag}說明區高度會變動:{sorted(labels)}')
+        page.click(f'#{p}-reset')
     return issues
 
 
@@ -189,9 +196,9 @@ def main():
                 elif base != path and r['sw'] > w + 5:      # 範本頁本身(p1001)不和自己比
                     issues.append(f'頁面 scrollWidth {r["sw"]} > {w}+5')
                 if shots:
-                    if page.query_selector('#viz-next'):
+                    for pf in anim_prefixes(page):      # 每支動畫都停在中間步驟(重疊常藏在這裡)
                         for _ in range(3):
-                            page.click('#viz-next')
+                            page.click(f'#{pf}-next')
                     page.screenshot(path=str(shots / f'{path.stem}_{w}.png'), full_page=True)
                 page.close()
                 tag = 'PASS' if not issues else 'FAIL'

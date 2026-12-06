@@ -65,8 +65,11 @@ Runs first and blocks everything else, because every page quotes its numbers. Th
 ## 對拍          <N> 組,不一致 <M>   [reference used]
 ## 變體反例      <變體名>:失敗 <k>/<N>,最小反例 <input> → <got>(正解 <exp>)
 ## 極端          <case> → <observed value>
-## Trace         <the exact step-by-step the animation, mock and exam must all use>
+## Trace(一般)   <the exact step-by-step the general animation, mock and exam must all use>
+## Trace(edge)   <edge-case input> → <output>;為什麼選它(一句);逐步過程
 ```
+
+**Edge case 怎麼挑(A3 負責):** 從 A3 實際跑過的極端輸入裡,挑**一個**讓程式走出和一般情況不同路徑的輸入 —— 迴圈只跑 0 或 1 圈(`n = 1`、空結果)、指標撞到邊界、某個分支只在這裡才會走、全部相同、負數或 0、答案落在第一個或最後一個位置。優先選和 A2 某個變體反例同一個輸入的(錯誤寫法剛好在這裡出錯,動畫就能順便指出來)。只是「比較大」的輸入不算 edge case。
 
 **Downstream pages may only quote this sheet. They may not derive a number themselves.** That single rule is what keeps the animation, the `陷阱圖解` cards, the mock's dry-run table, and the review exam from drifting apart. If a page wants a number that isn't on the sheet, go get it verified — don't reason it out.
 
@@ -74,7 +77,7 @@ Runs first and blocks everything else, because every page quotes its numbers. Th
 
 | Agent | Owns |
 | --- | --- |
-| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) from the Trace section, then run the screenshot loop itself (widths and sweep: theme section → *Verification*) and **keep iterating until the layout passes**. Hand it Integration steps 5–6 + the Animation rules verbatim. Return the JS path + the widths/steps it verified **with the measured table** — PHASE D reuses this report instead of re-running it (see PHASE D scope). |
+| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) with **two instances — 一般情況 from `Trace(一般)` and edge case from `Trace(edge)`** (step 5 · 🎬), then run the screenshot loop itself (widths and sweep: theme section → *Verification*) and **keep iterating until the layout passes**. Hand it Integration steps 5–6 + the Animation rules verbatim. Return the JS path + the widths/steps it verified **with the measured table** — PHASE D reuses this report instead of re-running it (see PHASE D scope). |
 | **B2 · mock + 語音** | Write the transcript directly as `mock.html` (the `leetcode-mock-png` dialogue spec + dark template, no PNG render), write `mock.script.json`, run `python3 scripts/make_mock_audio.py <dir> --check` (offline prose-vs-script check) and, **only where speech synthesis is reachable** (see step 7), the full build → `mock.mp3`; screenshot-check 880 + 390. Hand it the fact sheet + the exact C++ + Integration step 7 verbatim. |
 
 These two touch disjoint files and neither reads the other's output, so they parallelize cleanly.
@@ -96,7 +99,7 @@ python3 scripts/qa_measure.py topics/<NN>-<slug>/problems/<pXXX>              # 
 `qa_measure.py` 量的是過去審查最常抓到的問題:頁面 `scrollWidth` 不可超過 P1001 同名頁同寬度的值、`.pk__diff` 溢出、卡片內元素超出卡片、陷阱卡標籤離格子 < 12px、分數列換行、考卷展開解答後變寬、動畫 canvas／說明區高度每步不同或 cvwrap 溢出。**沒有全部 PASS 不要開審查 agent** —— P1032 的第 1、2 輪審查(共 25 分鐘)抓到的幾乎都是這些數字。字型備援寫在腳本開頭:雲端連不到 Google Fonts 時先 `npm install --prefix /tmp/fs @fontsource/lxgw-wenkai-tc`(或設 `NC_FONT_DIR`)。
 
 **審查範圍(避免重做):**
-- **第一輪 = 全面審查**,但動畫只在「B1 之後 JS 有改過」時才重跑完整的方格筆記本 QA;沒改過就引用 B1 的量測表,只在 940 和 390 各抽一個中間步驟看圖。P1032 同一支動畫被完整驗證了 4 次(B1 + 3 輪審查,每輪 351 張截圖),是那次最大的浪費。
+- **第一輪 = 全面審查**,但動畫只在「B1 之後 JS 有改過」時才重跑完整的方格筆記本 QA;沒改過就引用 B1 的量測表,只在 940 和 390 各抽一個中間步驟看圖(一般和 edge 兩支都要抽)。P1032 同一支動畫被完整驗證了 4 次(B1 + 3 輪審查,每輪 351 張截圖),是那次最大的浪費。
 - **修正輪 = 只驗「上一輪的問題清單 + 這次改到的檔案」**,再對改到的頁面跑一次 `qa_measure.py`。不要整套重做。
 - 審查者用 `qa_measure.py --shots <dir>` 產生截圖,不要每個 agent 重寫 Playwright 腳本和字型處理。
 
@@ -150,12 +153,19 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
 5. **If the algorithm benefits from animation**, write `assets/js/viz/<pid>-<algo>.js`. (Delegate to PHASE B1 — hand the agent this section verbatim plus step 6.)
    - **Theme: 方格筆記本 (grid-paper) — default for every new animation.** Files, markup, palette, responsive layout and clarity rules are in the **🟦 方格筆記本動畫主題** section below; start from `assets/js/viz/p1001-illumination.js`.
    - Step-by-step state machine driven by Reset / Prev / Play / Next
-   - Single canvas per page; canvas + control IDs are `viz-canvas`, `viz-reset`, `viz-prev`, `viz-play`, `viz-next`, `viz-step`, `viz-label`
-   - Live description via `<div class="sc-viz__label" id="viz-label">`
-   - **🎬 ONE ANIMATION PER WRITE-UP (required).** If the problem has N distinct solution write-ups (e.g. DFS vs BFS, or Union-Find vs Dijkstra vs binary-search), the Concept page's 動畫演示 section must contain **N animations — one per approach**, each showing that approach's own mechanic (not the same animation reused). Give each its own prefixed IDs (`va-*`, `vb-*`, `vc-*` …), one `.sc-viz` block per approach, and load one JS file per approach. Same rule for base+general (`vb-*` / `vg-*`). Every canvas + control set must use a unique prefix so the instances don't collide.
+   - **🎬 每個寫法兩支動畫:一般情況 + edge case(required).** 概念頁「動畫演示」每個寫法都放兩支,順序固定:
+     | 順序 | 動畫 | 輸入 | 要讓人看懂什麼 |
+     | --- | --- | --- | --- |
+     | A | **一般情況** | fact sheet 的 `Trace(一般)`(通常是官方範例) | 演算法平常怎麼一步步跑完 |
+     | B | **Edge case** | fact sheet 的 `Trace(edge)`(挑法見 PHASE A) | 邊界上程式為什麼還是對的:迴圈在哪裡停、哪個條件剛好不成立、哪個分支只在這裡走 |
+     - **同一支 JS、兩個實例。** 兩支演的是同一個機制,只換輸入和說明文字:JS 包成 `init(prefix, input)`,檔案最後呼叫 `init('vag', <一般輸入>); init('vae', <edge 輸入>);`。階段列、圖例、配色、`layout(w)` 都共用,兩支看起來是同一套。
+     - **Edge case 的說明要點出「邊界在哪」:** 關鍵那一步的 cue 寫出邊界(例:`i = 1 · 1 < 1 不成立`),句子說明為什麼停/為什麼沒出錯;如果 A2 有變體在這個輸入出錯,那一步順便寫出錯誤寫法會得到什麼(數字來自 A2)。
+     - **IDs:** 前綴 = `v` + 寫法字母 + `g`(一般)或 `e`(edge):`vag-canvas`、`vag-reset`、`vag-prev`、`vag-play`、`vag-next`、`vag-step`、`vag-label`;edge 是 `vae-*`。第二種寫法用 `vbg-*` / `vbe-*`,依此類推。每組前綴唯一,實例才不會互相干擾。
+     - **多種寫法(DFS vs BFS、Union-Find vs Dijkstra…):** 每種寫法各自一組「一般 + edge」,各自一支 JS(演自己的機制,不共用動畫)。Edge case 可以共用同一個輸入,方便對照。
+     - 只有很簡單的題目,edge case 也照做 —— 它通常正好是最容易寫錯的地方。舊題(單一 `viz-*` 動畫,例如 P1001)維持原樣,使用者要求時才補 edge case。
    - **📱 MOBILE (required)** — rules in the theme section (*Layout*) and Animation rules #7.
 
-6. **🟠 MANDATORY: screenshot-verify the animation layout before flipping to done** (B1 does it). Widths, sweep and pass criteria: theme section → *Verification*. Trust the rendered PNG and the measured boxes, never a `string.length`-based bbox stub (wrong for CJK). Anything clipped/overlapping/dead-zoned: fix the JS geometry per Animation rules #2–#3 and re-render.
+6. **🟠 MANDATORY: screenshot-verify the animation layout before flipping to done** (B1 does it) — **both instances** (一般 + edge). Widths, sweep and pass criteria: theme section → *Verification*. Trust the rendered PNG and the measured boxes, never a `string.length`-based bbox stub (wrong for CJK). Anything clipped/overlapping/dead-zoned: fix the JS geometry per Animation rules #2–#3 and re-render.
 
 7. **🎧 MANDATORY: 有聲 mock interview.** (Delegate to PHASE B2, in parallel with B1.) Every problem ships three mock files in `topics/<NN>-<slug>/problems/<pXXX>/` — no PNG; `mock.html` *is* the transcript:
 
@@ -244,9 +254,9 @@ The user picked this look after comparing 14 note styles: rounded cells, handwri
 | --- | --- |
 | `assets/css/viz-gridpaper.css` | Theme for the `.sc-viz` card only (plain white paper `#ffffff`, no grid; handwritten title/buttons/label, mobile rules). Page chrome stays study-card. |
 | `assets/js/viz/_gridpaper.js` | Shared canvas helper `window.GP`: palette `GP.C`, `GP.font`, `GP.clear`, `GP.rr` (rounded box), `GP.pill`, `GP.text`, `GP.title` (red underline), `GP.cross`, `GP.ready` (wait for the handwriting font). |
-| `assets/js/viz/<pid>-<algo>.js` | The problem's animation. **Start from `assets/js/viz/p1001-illumination.js`** — the canonical example (simulated `steps[]` that follow the user's exact code, short-circuit reads included → `pillsFor()` → measured `layout(w)` → `draw()`). |
+| `assets/js/viz/<pid>-<algo>.js` | The problem's animation. **Start from `assets/js/viz/p1001-illumination.js`** — the canonical example (simulated `steps[]` that follow the user's exact code, short-circuit reads included → `pillsFor()` → measured `layout(w)` → `draw()`). P1001 是單一實例(`viz-*`);新題把整段包成 `function init(prefix, input) { … }`,所有 `getElementById('viz-…')` 改成 `getElementById(prefix + '-…')`,檔案最後呼叫兩次(一般 + edge,見 step 5 · 🎬)。 |
 
-Markup (IDs unchanged from the base contract):
+Markup(一般 + edge 兩個區塊,前綴見 step 5):
 
 ```html
 <!-- <head>: add LXGW WenKai TC to the Google Fonts URL, then the theme css after study-card.css -->
@@ -254,15 +264,21 @@ Markup (IDs unchanged from the base contract):
 <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
 <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
 
+<!-- section 標題:動畫演示 // GENERAL · EDGE CASE;上方一段 <p> 各用一句話說 A、B 在演什麼 -->
 <div class="sc-viz sc-viz--grid">
-  <div class="sc-viz__title">▶ <one-line idea></div>
-  <div class="sc-viz__cvwrap"><canvas id="viz-canvas" class="sc-viz__canvas"></canvas></div>
+  <div class="sc-viz__title">▶ A · 一般情況 · <input></div>
+  <div class="sc-viz__cvwrap"><canvas id="vag-canvas" class="sc-viz__canvas"></canvas></div>
   <div class="sc-viz__controls">
-    <button class="sc-btn" id="viz-reset">Reset</button><button class="sc-btn" id="viz-prev">Prev</button>
-    <button class="sc-btn sc-btn--primary" id="viz-play">Play</button><button class="sc-btn" id="viz-next">Next</button>
-    <span class="sc-viz__step" id="viz-step">00 / 00</span>
+    <button class="sc-btn" id="vag-reset">Reset</button><button class="sc-btn" id="vag-prev">Prev</button>
+    <button class="sc-btn sc-btn--primary" id="vag-play">Play</button><button class="sc-btn" id="vag-next">Next</button>
+    <span class="sc-viz__step" id="vag-step">00 / 00</span>
   </div>
-  <div class="sc-viz__label" id="viz-label">載入中…</div>
+  <div class="sc-viz__label" id="vag-label">載入中…</div>
+</div>
+
+<div class="sc-viz sc-viz--grid" style="margin-top:18px;">
+  <div class="sc-viz__title">▶ B · Edge case · <邊界是什麼,例:n = 1></div>
+  <!-- 同上,前綴換成 vae- -->
 </div>
 
 <!-- end of <body> -->
@@ -314,7 +330,7 @@ This theme **replaces the 620px floor + horizontal scroll rule** for its canvase
 
 ### Verification (PHASE B1 + PHASE D, both mandatory for this theme)
 
-B1 renders in headless Chromium at **1280, 940, 720, 690, 600, 481, 390, 360, 320**, every step, plus real phone viewports (390×844, 360×800, 320×568) with the label scrolled to the top. The **width sweep** (320 → 1300, 10px steps, plus 481 / 520 where breakpoints meet) runs only on **two steps**: step 0 and the step with the longest label — `layout(w)` depends only on the width, so the other steps add nothing there. (P1032's full every-step sweep took most of B1's 31 minutes.) Hook `fillText`/`fill`/`stroke` with `add_init_script` to log bounding boxes, and measure rather than eyeball. Fonts in the cloud sandbox: see `scripts/qa_measure.py` (local `@fontsource/lxgw-wenkai-tc` served through request routing, so the font is there before the animation locks its label height).
+B1 verifies **both instances (一般 + edge)** — they share `layout(w)` but have different inputs, so the widest pill row and the tallest label differ. It renders in headless Chromium at **1280, 940, 720, 690, 600, 481, 390, 360, 320**, every step, plus real phone viewports (390×844, 360×800, 320×568) with the label scrolled to the top. The **width sweep** (320 → 1300, 10px steps, plus 481 / 520 where breakpoints meet) runs only on **two steps**: step 0 and the step with the longest label — `layout(w)` depends only on the width, so the other steps add nothing there. (P1032's full every-step sweep took most of B1's 31 minutes.) Hook `fillText`/`fill`/`stroke` with `add_init_script` to log bounding boxes, and measure rather than eyeball. Fonts in the cloud sandbox: see `scripts/qa_measure.py` (local `@fontsource/lxgw-wenkai-tc` served through request routing, so the font is there before the animation locks its label height).
 
 Pass = document `scrollWidth` ≤ viewport+5 (or ≤ the canonical P1001 page at the same width) and no cvwrap overflow · nothing within 6px of the canvas side edges · no text gaps < 8px · constant canvas and label height per width · 4 buttons on one row · no tofu · every step differs · pills match the label · final answer correct.
 
@@ -337,7 +353,7 @@ Sections (7–9 typical):
 1. **題目簡介** · `.sc-question` — coral left-border quote of the problem brief. Mono `QUESTION` label.
 2. **為什麼用 X** · `.sc-ko` knockout layout — eliminated options (`--bad`, `--mid`) → mono arrow `BOTH FAIL · ADOPT` → winner card (`--good`). Verdicts: `× REJECT · TLE`, `△ REJECT · UNSTABLE`, `● ADOPT · STABLE` (mono uppercase, never emoji). **Class names must be exactly** `.sc-ko__row` > `.sc-ko-card.sc-ko-card--bad|--mid|--good` > `__head`(`__badge` A/B/C + `__title` + `__o`) / `__body` / `__verdict` — copy `topics/04-stack/problems/p155/index.html`. The old `sc-ko__card` / `sc-ko__verdict` / `sc-ko__name` names have **no CSS** and render as plain unstyled text.
 3. **核心策略 · 三步驟** · plain ordered list — terse (3–5 lines).
-4. **動畫演示** · `.sc-viz` with `<canvas>` + Reset/Prev/Play/Next/step controls + `.sc-viz__label`.
+4. **動畫演示** `// GENERAL · EDGE CASE` · 每個寫法兩個 `.sc-viz--grid` 區塊:A 一般情況、B edge case(step 5 · 🎬),前面一段 `<p>` 各用一句話說兩支在演什麼。
 5. **(optional) 兩個關鍵 / LEMMA** · `.sc-dark-box` titled `// LEMMA NAME`.
 6. **最佳解證明** · `.sc-question` CLAIM(要證明什麼) → `.sc-dark-box` titled `PROOF · 手法:<交換論證|不變量|分層|必然選擇|…>` with a numbered `<ol>` of 3 steps → `.sc-question` 「面試這樣說 · 30 秒」spoken version (the mock audio reuses this register). Sits between 兩個關鍵 and 複雜度.
 7. **複雜度** · brief paragraph + `.sc-formula` + a 4-row `.sc-table` (Time / Space / … / Constant factor).
@@ -466,7 +482,7 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 
 ### Animation rules (learned the hard way)
 
-1. **Base case animation = the algorithm itself on its smallest non-trivial input.** Never show "brute force on the full problem" as the "base case" — that conveys a different algorithm. If Canvas A shows code the user wouldn't submit, you've drawn the wrong thing.
+1. **兩支動畫都演使用者的解法本身。** 一般情況用 `Trace(一般)`,edge case 用 `Trace(edge)`;兩支都不演暴力解或別的演算法。Edge case 不是「錯誤寫法的動畫」—— 它演正確程式在邊界上怎麼跑,錯誤寫法只在說明裡帶一句(數字來自 A2)。If a canvas shows code the user wouldn't submit, you've drawn the wrong thing.
 2. **Fill the canvas — no dead zones > ~80px.** Arrays span most of the width; supplementary panels live in the lower half *inside* the canvas. Spread nodes/cells across the usable width — never cluster them at one end; a note/legend box goes on its own line below, not overlapping the nodes.
 3. **Don't cram — leave ≥12px between any two text/graphics elements.** Mid markers, brackets, chips each need their own band. **Column/index headers must sit ≥12px clear of the value cells below them** (`cellTop = bandTop + ~30`) — a header baseline touching the number in a cell is the single most-reported layout bug. Stacked rows (`nums[]` over `dp[]`) need a full ~40px gap between rows, and enough canvas height to hold both (a 2-row array band + 2 lower bands ⇒ canvas ~340–360px, not 290). Row tags (`nums` / `dp`) sit vertically centered in the left margin, never on top of a cell.
 4. **Show *what changes per step*.** Each step changes something visible; merge steps that would render identical pixels.
