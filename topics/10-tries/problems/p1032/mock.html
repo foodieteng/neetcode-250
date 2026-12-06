@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mock — LC 1032 · Stream of Characters</title>
+<style>
+:root {
+  --bg: #0f1014; --surface: #15171c; --surface-2: #1c1f26; --border: #2a2d36;
+  --text: #d8dae0; --text-2: #9094a0; --text-3: #6b6f7a; --mono: #c9cdd6;
+  --chip-bg: #22262f; --chip-text: #d2c7a0; --chip-num: #e0b37a;
+  --kw: #c792ea; --typ: #82aaff; --str: #c3e88d; --com: #6b7080; --fn: #82aaff;
+  --interviewer: #6b9bd8; --candidate: #d88464;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 820px; margin: 0 auto; padding: 24px 40px 64px; }
+.audiobar { position: sticky; top: 0; z-index: 9; background: var(--bg);
+  padding: 12px 0 10px; border-bottom: 1px solid var(--border); margin-bottom: 26px; }
+.audiobar audio { width: 100%; height: 34px; }
+.audiobar .hint { font-size: 11.5px; color: var(--text-3); margin-top: 6px;
+  font-family: "SF Mono", "Menlo", "Consolas", monospace; }
+.header { text-align: center; margin-bottom: 18px; }
+.header h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px 0; letter-spacing: -0.01em; }
+.header .sub { font-size: 13px; color: var(--text-2); margin-bottom: 14px; }
+.header .pill { display: inline-block; padding: 5px 13px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 999px; font-size: 12px; }
+.legend { display: flex; justify-content: center; gap: 22px; font-size: 12px;
+  color: var(--text-2); margin: 14px 0 30px; }
+.legend .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  margin-right: 6px; vertical-align: middle; }
+.legend .dot.i { background: var(--interviewer); }
+.legend .dot.c { background: var(--candidate); }
+.stage { text-align: center; margin: 30px 0 18px; }
+.stage .tag { display: inline-block; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 11.5px; color: var(--text-2); padding: 4px 12px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 6px; letter-spacing: 0.02em; }
+.turn { display: flex; gap: 14px; margin: 14px 0; padding: 6px 8px; }
+.avatar { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: #0f1014; margin-top: 2px; }
+.avatar.i { background: var(--interviewer); }
+.avatar.c { background: var(--candidate); }
+.body { flex: 1; min-width: 0; }
+.role { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; margin-bottom: 4px; }
+.role.i { color: var(--interviewer); }
+.role.c { color: var(--candidate); }
+.body p { margin: 6px 0; }
+.body strong { color: #ebedf0; font-weight: 600; }
+em.pause { color: var(--text-3); font-style: italic; }
+code.chip { font-family: "SF Mono", "Menlo", "Consolas", monospace; font-size: 12.5px; white-space: nowrap;
+  background: var(--chip-bg); border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 6px; color: var(--chip-text); }
+code.chip.num { color: var(--chip-num); }
+pre.code { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 18px 20px; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 12.8px; line-height: 1.65; color: var(--mono); overflow-x: auto; margin: 12px 0; }
+pre.code .kw { color: var(--kw); }
+pre.code .typ { color: var(--typ); }
+pre.code .fn { color: var(--fn); }
+pre.code .com { color: var(--com); font-style: italic; }
+pre.code .num2 { color: var(--chip-num); }
+pre.code .str { color: var(--str); }
+table.trace { border-collapse: collapse; width: 100%; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 12.5px; margin: 12px 0; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; }
+table.trace th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-2); font-weight: 600; text-align: left; padding: 10px 12px;
+  border-bottom: 1px solid var(--border); background: var(--surface-2); }
+table.trace td { padding: 7px 12px; border-bottom: 1px solid var(--border); color: var(--mono); }
+table.trace tr:last-child td { border-bottom: none; }
+table.trace tr.highlight-row td { background: rgba(216, 132, 100, 0.08); }
+.answer-cell { color: var(--str); font-weight: 600; }
+.insight-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 18px; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 12.8px; line-height: 1.75; color: var(--mono); margin: 12px 0;
+  white-space: nowrap; overflow-x: auto; }
+.insight-box .label { color: var(--com); font-style: italic; }
+.insight-box .em { color: var(--chip-num); }
+.turn { scroll-margin-top: 140px; }
+table.trace.nowrap td { white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="audiobar">
+    <audio id="mock-audio" controls preload="metadata" src="mock.mp3"></audio>
+    <div class="hint">▶ 上方播放器聽全程 · 點任一句只播該句(講完自動停) · click a turn to play just that line</div>
+  </div>
+
+  <div class="header">
+    <h1>Mock coding interview</h1>
+    <div class="sub">UMPIRE framework · Full english simulation</div>
+    <div class="pill">LeetCode 1032 · Stream of Characters · Hard</div>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot i"></span>Interviewer</span>
+    <span><span class="dot c"></span>Candidate</span>
+  </div>
+
+  <!-- ===== U ===== -->
+  <div class="stage"><span class="tag">U — understand</span></div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>You get a list of <code class="chip">words</code>. Then letters arrive one at a time, as a stream. After each letter, return <code class="chip">true</code> if some suffix of the stream so far is one of the words. Otherwise, return <code class="chip">false</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p>Thanks. <strong>Before I dive in, I'd like to clarify a few things.</strong> The suffix has to end at the <em>newest</em> letter, right? So a word that matched earlier does not count again later. Are all letters lowercase? And <strong>are there any constraints on the input size?</strong></p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>Yes, it must end at the newest letter, and all letters are lowercase <code class="chip">a</code> to <code class="chip">z</code>. There are up to <code class="chip num">2000</code> words, each up to <code class="chip num">200</code> letters long. And there are up to <code class="chip num">4×10^4</code> queries.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Just to make sure I'm understanding this correctly</strong> — each query only needs the suffixes that end at the newest letter. None of them can be longer than the longest word, so there are at most <code class="chip num">200</code> to check.</p>
+      <p><em class="pause">Let me run through the example.</em> The words are <code class="chip">"cd"</code>, <code class="chip">"f"</code>, and <code class="chip">"kl"</code>, and the stream is <code class="chip">a</code> through <code class="chip">l</code>. After <code class="chip">d</code>, the stream ends in <code class="chip">cd</code>, so that's <code class="chip">true</code>. After <code class="chip">f</code>, it's <code class="chip">true</code> again. After <code class="chip">l</code>, the stream ends in <code class="chip">kl</code>, so <code class="chip">true</code>. The other nine queries are <code class="chip">false</code>.</p>
+    </div>
+  </div>
+
+  <!-- ===== M ===== -->
+  <div class="stage"><span class="tag">M — match</span></div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Hmm, let me think about this for a sec.</em></p>
+      <p><strong>A naive approach would be to</strong> put the words in a normal trie, and on each query, start a new walk from every position in the last <code class="chip">maxL</code> letters. With one word of length <code class="chip num">200</code> and a stream of all <code class="chip">a</code>'s, it took <code class="chip num">20,100</code> steps on a single query, and <code class="chip num">801,333,400</code> steps in total.</p>
+      <p><strong>This problem reminds me of</strong> <strong>a trie built on reversed words</strong>. All the suffixes I check end at the same letter. They only differ in where they start. If I flip every word, those suffixes all become prefixes of one string: the stream, read backwards. And a trie finds every word that is a prefix of a string in a single walk.</p>
+    </div>
+  </div>
+
+  <!-- ===== P ===== -->
+  <div class="stage"><span class="tag">P — plan</span></div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p>Here's the plan.</p>
+      <div class="insight-box">
+        <span class="label">// trie of REVERSED words · dq = last maxL letters of the stream</span><br>
+        build: for w in words: insert(reverse(w)); maxL = max(maxL, |w|)<br>
+        query(ch): dq.push_back(ch); if |dq| &gt; maxL: dq.pop_front()<br>
+        &nbsp;&nbsp;cur = root; for i = |dq|-1 down to 0: <span class="label">// newest → oldest</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;cur = cur.child[dq[i]]; if none → return false<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;if cur.isWord → return true <span class="em">// first word end wins</span><br>
+        &nbsp;&nbsp;return false
+      </div>
+      <p>One: flip every word, insert it into a trie, and remember the longest length as <code class="chip">maxL</code>.<br>
+      Two: on each query, push the letter onto the back of a deque. If the deque now holds more than <code class="chip">maxL</code> letters, drop one from the front.<br>
+      Three: walk the trie once, reading the deque from newest to oldest. If I reach a node that ends a word, return <code class="chip">true</code>. If the path breaks, return <code class="chip">false</code>.</p>
+      <p><strong>Here, I'm using</strong> the deque <strong>to keep track of</strong> the last <code class="chip">maxL</code> letters.</p>
+      <p><strong>One thing worth flagging</strong> — I return <code class="chip">true</code> at the <em>first</em> word end, so a short word inside a longer one is enough. <strong>Does this approach sound good, or would you rather I think of another way?</strong></p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>Sounds good. Go ahead and code it.</p>
+    </div>
+  </div>
+
+  <!-- ===== I ===== -->
+  <div class="stage"><span class="tag">I — implement</span></div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Alright, let me code this up. I'll think out loud as I go.</strong></p>
+<pre class="code"><span class="kw">class</span> <span class="typ">StreamChecker</span> {
+    <span class="kw">struct</span> <span class="typ">TrieNode</span> {
+        <span class="typ">TrieNode</span>* child[<span class="num2">26</span>] = {};
+        <span class="typ">bool</span> isWord = <span class="kw">false</span>;
+    };
+    <span class="typ">TrieNode</span>* root = <span class="kw">new</span> <span class="typ">TrieNode</span>();
+    <span class="typ">deque</span>&lt;<span class="typ">char</span>&gt; dq;
+    <span class="typ">int</span> maxL = <span class="num2">0</span>;
+
+    <span class="typ">void</span> <span class="fn">insert</span>(<span class="typ">string</span> w) {
+        <span class="fn">reverse</span>(w.<span class="fn">begin</span>(), w.<span class="fn">end</span>());
+        <span class="typ">TrieNode</span>* cur = root;
+        <span class="kw">for</span> (<span class="typ">char</span> c : w) {
+            <span class="kw">if</span> (!cur-&gt;child[c - <span class="str">'a'</span>]) cur-&gt;child[c - <span class="str">'a'</span>] = <span class="kw">new</span> <span class="typ">TrieNode</span>();
+            cur = cur-&gt;child[c - <span class="str">'a'</span>];
+        }
+        cur-&gt;isWord = <span class="kw">true</span>;
+    }
+
+<span class="kw">public</span>:
+    <span class="fn">StreamChecker</span>(<span class="typ">vector</span>&lt;<span class="typ">string</span>&gt;&amp; words) {
+        <span class="kw">for</span> (<span class="kw">const</span> <span class="typ">string</span>&amp; w : words) {
+            <span class="fn">insert</span>(w);
+            maxL = <span class="fn">max</span>(maxL, (<span class="typ">int</span>)w.<span class="fn">size</span>());
+        }
+    }
+
+    <span class="typ">bool</span> <span class="fn">query</span>(<span class="typ">char</span> letter) {
+        dq.<span class="fn">push_back</span>(letter);
+        <span class="kw">if</span> ((<span class="typ">int</span>)dq.<span class="fn">size</span>() &gt; maxL) dq.<span class="fn">pop_front</span>();
+
+        <span class="typ">TrieNode</span>* cur = root;
+        <span class="kw">for</span> (<span class="typ">int</span> i = (<span class="typ">int</span>)dq.<span class="fn">size</span>() - <span class="num2">1</span>; i &gt;= <span class="num2">0</span>; --i) {
+            cur = cur-&gt;child[dq[i] - <span class="str">'a'</span>];
+            <span class="kw">if</span> (!cur) <span class="kw">return</span> <span class="kw">false</span>;        <span class="com">// no path for this suffix</span>
+            <span class="kw">if</span> (cur-&gt;isWord) <span class="kw">return</span> <span class="kw">true</span>;  <span class="com">// some word ends here</span>
+        }
+        <span class="kw">return</span> <span class="kw">false</span>;
+    }
+};</pre>
+      <p>Each trie node has <code class="chip num">26</code> child pointers and an <code class="chip">isWord</code> flag. The <code class="chip">insert</code> helper flips the word first, then walks down and creates nodes as needed. The constructor inserts every word and tracks <code class="chip">maxL</code>. In <code class="chip">query</code>, I push the letter, trim the front, then walk the deque from its last index down to <code class="chip num">0</code>.</p>
+      <p><strong>One thing worth flagging</strong> — inside the loop, I move to the child <em>first</em>, and only then check <code class="chip">isWord</code>. If I checked before moving, I would be testing the parent node, and a one-letter word like <code class="chip">"a"</code> would never match.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>Why keep only the last <code class="chip">maxL</code> letters? Could you just keep the whole stream?</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p>I could, and it would still be correct, because the walk can never go deeper than the longest word anyway. I tested that version, and it never failed. But then memory grows with the stream, up to <code class="chip num">4×10^4</code> letters. A letter older than <code class="chip">maxL</code> can never be part of a match, so the deque only needs <code class="chip">maxL</code> letters, <code class="chip num">200</code> at most.</p>
+    </div>
+  </div>
+
+  <!-- ===== R ===== -->
+  <div class="stage"><span class="tag">R — review</span></div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Let's dry-run the code with an example.</strong> The words are <code class="chip">["cd","f","kl"]</code>, so <code class="chip">maxL = 2</code>, and the reversed trie holds <code class="chip">dc</code>, <code class="chip">f</code>, and <code class="chip">lk</code>. The answer should be <code class="chip">true</code> only at <code class="chip">d</code>, <code class="chip">f</code>, and <code class="chip">l</code>.</p>
+      <div style="overflow-x:auto;">
+      <table class="trace nowrap" style="min-width:560px;">
+        <thead><tr><th>query</th><th>deque</th><th>reads</th><th>trie walk</th><th>out</th></tr></thead>
+        <tbody>
+          <tr><td>'a'</td><td>[a]</td><td>a</td><td>root has no child a</td><td>false</td></tr>
+          <tr><td>'b'</td><td>[a,b]</td><td>b</td><td>root has no child b</td><td>false</td></tr>
+          <tr><td>'c'</td><td>[b,c] · pop a</td><td>c</td><td>root has no child c</td><td>false</td></tr>
+          <tr class="highlight-row"><td>'d'</td><td>[c,d] · pop b</td><td>d, c</td><td>root → d → dc ★ isWord ("cd")</td><td><span class="answer-cell">true</span></td></tr>
+          <tr><td>'e'</td><td>[d,e] · pop c</td><td>e</td><td>root has no child e</td><td>false</td></tr>
+          <tr><td>'f'</td><td>[e,f] · pop d</td><td>f</td><td>root → f ★ isWord ("f")</td><td><span class="answer-cell">true</span></td></tr>
+          <tr><td>'g' … 'k'</td><td>[f,g] … [j,k]</td><td>newest</td><td>no child</td><td>false ×5</td></tr>
+          <tr><td>'l'</td><td>[k,l] · pop j</td><td>l, k</td><td>root → l → lk ★ isWord ("kl")</td><td><span class="answer-cell">true</span></td></tr>
+          <tr><td>result</td><td colspan="4"><span class="answer-cell">[F,F,F,T,F,T,F,F,F,F,F,T]</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The row that matters is query <code class="chip">d</code>. I push <code class="chip">d</code> and drop <code class="chip">b</code> from the front, so the deque is <code class="chip">[c,d]</code>. I read <code class="chip">d</code> first, then <code class="chip">c</code>. That walks from the root to <code class="chip">d</code>, then to <code class="chip">dc</code>, and <code class="chip">dc</code> ends a word, because it is <code class="chip">"cd"</code> flipped. So <code class="chip">true</code>. All twelve answers match.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Let's also test with corner cases.</strong></p>
+      <p>• A short word inside a longer one, like <code class="chip">["a","aa"]</code>. I return <code class="chip">true</code> at the first word end. If I waited until the walk finished, stream <code class="chip">b</code> then <code class="chip">a</code> would return <code class="chip">false</code> on the second query, but the answer is <code class="chip">true</code>.<br>
+      • The buffer stays at <code class="chip">maxL</code>. With just the word <code class="chip">"a"</code>, the stream <code class="chip">"abcab"</code> gives <code class="chip">T F F T F</code>, and the deque never holds more than one letter.<br>
+      • Trim with <code class="chip">pop_front</code>, not <code class="chip">pop_back</code>. With the word <code class="chip">"a"</code> and the stream <code class="chip">a</code> then <code class="chip">b</code>, <code class="chip">pop_back</code> would throw away the new <code class="chip">b</code> and return <code class="chip">true</code>, which is wrong.<br>
+      • <code class="chip">dq.size()</code> is unsigned, so I cast it to <code class="chip">int</code> before comparing it with <code class="chip">maxL</code>.</p>
+    </div>
+  </div>
+
+  <!-- ===== E ===== -->
+  <div class="stage"><span class="tag">E — evaluate</span></div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Let me think about complexity here.</em> <strong>The time complexity is</strong> <code class="chip">O(maxL)</code> per query, so at most <code class="chip num">200</code> steps. Building the trie is <code class="chip">O(S)</code>, where <code class="chip">S</code> is the total number of letters in all words. <strong>The space complexity is</strong> <code class="chip">O(S + maxL)</code>: at most one node per letter, plus the deque.</p>
+      <p><strong>In the worst-case scenario,</strong> the word is <code class="chip">"b"</code> followed by <code class="chip num">199</code> <code class="chip">a</code>'s, and the stream is <code class="chip num">40,000</code> <code class="chip">a</code>'s. Once the deque is full, every query walks all <code class="chip num">200</code> steps. That's <code class="chip num">7,980,100</code> steps in total, and it ran in <code class="chip num">11.4 ms</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Oh, one more thing —</em> each node takes <code class="chip num">216</code> bytes, mostly the <code class="chip num">26</code> child pointers. With <code class="chip num">2000</code> random words of length <code class="chip num">200</code>, the trie had <code class="chip num">396,561</code> nodes, about <code class="chip num">85.7 MB</code>. That's fine here. If memory were tight, I could store the children in a small map instead, and trade some speed for space.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>Nicely done. Three things stood out. You flipped the words, so every suffix check became one prefix walk. You kept only the last <code class="chip">maxL</code> letters, and trimmed the oldest one from the front. And you stopped at the first word end, which handles a short word inside a longer one. For the record, your code matched a brute force on <code class="chip num">275,004</code> cases, with <code class="chip num">0</code> mismatches. Good work.</p>
+    </div>
+  </div>
+
+</div>
+<script>window.MOCK_CUES = []</script>
+<script src="../../../../assets/js/mock-audio.js"></script>
+</body>
+</html>

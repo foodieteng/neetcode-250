@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1032 · Stream of Characters // CONCEPT // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+  <style>
+    /* p1032:行內程式碼、算式不從中間斷行;表格放不下時在自己的框裡橫向捲動,不擠壓欄位 */
+    .sc-section code { white-space: nowrap; }
+    .p1032-tw { overflow-x: auto; }
+    .p1032-tw .sc-table { min-width: 520px; }
+    .p1032-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">10 · Tries</a> / P1032</span>
+    <span><a href="https://leetcode.com/problems/stream-of-characters/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">字元流</h1>
+    <p class="sc-mast__subtitle">// CONCEPT · 反轉 trie + 固定長度 buffer</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★★☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1032</span>
+      <span class="sc-mast__sep">|</span>
+      <span>HARD</span>
+      <span class="sc-mast__sep">|</span>
+      <span>Trie · 每次 query O(maxL)</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 1 / 3 · CONCEPT
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 題目簡介 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">題目簡介<span class="sc-section__title-en">// THE QUESTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">QUESTION</span>
+      <p>
+        先給一組字 <code>words</code>,接著字元一個一個加進 stream。每呼叫一次 <code>query(letter)</code>,就把 <code>letter</code> 接到 stream 尾巴,
+        並回答:<strong>stream 有沒有某段結尾剛好是 <code>words</code> 裡的字</strong>。
+        <code>words</code> 最多 <code><span class="nm">2000</span></code> 個、每個長度最多 <code><span class="nm">200</span></code>,<code>query</code> 最多呼叫 <code><span class="nm">4</span>×<span class="nm">10</span>⁴</code> 次。
+      </p>
+    </div>
+
+    <p>
+      關鍵在「結尾」兩個字:每次只要檢查<strong>以剛加進來的字元結尾</strong>的那幾段 suffix,更早結束的位置在之前的 query 已經回答過了。
+      而且 suffix 不會比最長的 word 還長,所以 stream 只需要留最後 <code>maxL</code> 個字元。
+    </p>
+  </section>
+
+  <!-- ════════════ 2 · 為什麼反轉 trie ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">為什麼用「反轉 trie」<span class="sc-section__title-en">// WHY</span></h2>
+    </div>
+
+    <div class="sc-ko">
+      <div class="sc-ko__row">
+        <div class="sc-ko-card sc-ko-card--bad">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">A</span>
+            <span class="sc-ko-card__title">每次比對每個 word 的結尾</span>
+            <span class="sc-ko-card__o">O(W · maxL)</span>
+          </div>
+          <div class="sc-ko-card__body">每次 query 把 <code><span class="nm">2000</span></code> 個 word 都和 stream 尾巴比一次,每個最多比 <code><span class="nm">200</span></code> 個字元。一次 query 就可能要比 <code><span class="nm">2000</span> × <span class="nm">200</span> = <span class="nm">4</span>×<span class="nm">10</span>⁵</code> 個字元,再乘上 <code><span class="nm">4</span>×<span class="nm">10</span>⁴</code> 次 query。</div>
+          <div class="sc-ko-card__verdict">× REJECT · TLE</div>
+        </div>
+
+        <div class="sc-ko-card sc-ko-card--mid">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">B</span>
+            <span class="sc-ko-card__title">正著建 trie,每個起點重走</span>
+            <span class="sc-ko-card__o">O(maxL²)</span>
+          </div>
+          <div class="sc-ko-card__body">正著建的 trie 只能從 word 的第一個字元開始比,所以 buffer 裡每個起點都要從 root 重走。實測最壞情況每次 query 走 <code><span class="nm">20100</span></code> 步,全部 query 共 <code><span class="nm">801333400</span></code> 步、<code><span class="nm">938</span> ms</code>。</div>
+          <div class="sc-ko-card__verdict">△ REJECT · SLOW</div>
+        </div>
+      </div>
+
+      <div class="sc-ko__arrow">REVERSE THE WORDS · ADOPT</div>
+
+      <div class="sc-ko-card sc-ko-card--good">
+        <div class="sc-ko-card__head">
+          <span class="sc-ko-card__badge">C</span>
+          <span class="sc-ko-card__title">反轉後建 trie + deque 留最後 maxL 個字元</span>
+          <span class="sc-ko-card__o">O(maxL)</span>
+        </div>
+        <div class="sc-ko-card__body">
+          把每個 word <strong>反轉後</strong>插進 trie。query 時從最新的字元往回讀,讀到的順序正好是 suffix 反過來,也就是沿著 trie 往下走。
+          所有以最新字元結尾的 suffix 共用同一條路,<strong>只要走一次</strong>,最多 <code>maxL</code> 步。
+          同一個最壞輸入:每次最多 <code><span class="nm">200</span></code> 步,全部共 <code><span class="nm">7980100</span></code> 步、<code><span class="nm">11.4</span> ms</code>。
+        </div>
+        <div class="sc-ko-card__verdict">● ADOPT · ONE WALK PER QUERY</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 3 · 核心策略 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">核心策略 · 三步驟<span class="sc-section__title-en">// STRATEGY</span></h2>
+    </div>
+
+    <ol>
+      <li><strong>建 trie</strong> —— 每個 word 先 <code>reverse</code> 再插入,結尾節點標 <code>isWord</code>;順便記下最長長度 <code>maxL</code>。</li>
+      <li><strong>更新 buffer</strong> —— <code>query</code> 時 <code>dq.push_back(letter)</code>,長度超過 <code>maxL</code> 就 <code>dq.pop_front()</code>。</li>
+      <li><strong>往回走一次</strong> —— 從 deque 的 back 往 front 讀,沿著 trie 往下走:沒有子節點就回傳 <code><span class="kw2">false</span></code>,碰到 <code>isWord</code> 就回傳 <code><span class="kw2">true</span></code>,讀完也回傳 <code><span class="kw2">false</span></code>。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 4 · 動畫演示 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">4</span>
+      <h2 class="sc-section__title">動畫演示<span class="sc-section__title-en">// REVERSED TRIE WALK</span></h2>
+    </div>
+
+    <p style="margin:2px 0 12px;font-size:13.5px;">
+      <code>words = ["cd", "f", "kl"]</code>,stream 依序輸入 <code>a</code> 到 <code>l</code>,<code>maxL = <span class="nm">2</span></code>。
+      回傳值是 <code>[F, F, F, <strong>T</strong>, F, <strong>T</strong>, F, F, F, F, F, <strong>T</strong>]</code>,分別在 <code>d</code>(<code>cd</code>)、<code>f</code>、<code>l</code>(<code>kl</code>)時回傳 <code><span class="kw2">true</span></code>。
+    </p>
+
+    <div class="sc-viz sc-viz--grid">
+      <div class="sc-viz__title">▶ 反轉 trie:從最新字元往回走一次</div>
+      <div class="sc-viz__cvwrap"><canvas id="viz-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="viz-reset">Reset</button><button class="sc-btn" id="viz-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="viz-play">Play</button><button class="sc-btn" id="viz-next">Next</button>
+        <span class="sc-viz__step" id="viz-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="viz-label">載入中…</div>
+    </div>
+  </section>
+
+  <!-- ════════════ 5 · 兩個關鍵 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">5</span>
+      <h2 class="sc-section__title">兩個關鍵<span class="sc-section__title-en">// LEMMA · REVERSE + WINDOW</span></h2>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">為什麼要反轉 + 為什麼 buffer 夠用</div>
+      <div class="sc-dark-box__body">
+        <p style="margin:0 0 10px;">
+          <strong>① 反轉,讓所有 suffix 共用一條路。</strong>以最新字元結尾的 suffix 長度可能是 1、2、…、<code>maxL</code>,它們的<strong>結尾相同、起點不同</strong>。
+          trie 只能讓「開頭相同」的字串共用路徑,所以把字反轉:suffix 反過來之後全部從最新字元開頭,短的 suffix 剛好是長的 suffix 的前綴,
+          一次往下走就把每一種長度都檢查到了。
+        </p>
+        <p style="margin:0;">
+          <strong>② 只留最後 <code>maxL</code> 個字元就夠。</strong>能配對成功的 suffix 長度不會超過最長的 word,更早的字元永遠不會再被讀到。
+          所以 deque 從 back 放、從 front 刪,大小最多 <code>maxL</code>。對拍時檢查了 <code><span class="nm">6511363</span></code> 次 query,每次之後 deque 的大小都等於 <code>min(已輸入字元數, maxL)</code>。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 6 · 最佳解證明 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">6</span>
+      <h2 class="sc-section__title">最佳解證明<span class="sc-section__title-en">// PROOF · CORRESPONDENCE</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">CLAIM</span>
+      <p><code>query</code> 回傳 <code><span class="kw2">true</span></code> ⇔ stream 有某個 suffix 等於 <code>words</code> 裡的某個字。</p>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">PROOF · 手法:一一對應</div>
+      <div class="sc-dark-box__body">
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>buffer 不會漏。</strong>和某個 word 相等的 suffix 長度 ≤ <code>maxL</code>,它的每個字元都還在 deque 裡。</li>
+          <li><strong>走 k 步 = 檢查長度 k 的 suffix。</strong>從 back 讀 k 個字元,得到的是長度 k 的 suffix 反過來。反轉 trie 裡有這條路 ⇔ 它是某個反轉 word 的前綴;這條路的終點是 <code>isWord</code> ⇔ 長度 k 的 suffix 剛好等於某個 word。</li>
+          <li><strong>提早停不會錯。</strong>碰到 <code>isWord</code> 就已經找到一個,直接回傳 <code><span class="kw2">true</span></code>。遇到沒有子節點時,更長的 suffix 反過來也是以這段為開頭,不可能在 trie 裡,所以回傳 <code><span class="kw2">false</span></code> 也正確。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">面試這樣說 · 30 秒</span>
+      <p>
+        每次 query 只要檢查以最新字元結尾的 suffix,而且長度不超過最長的 word。這些 suffix 結尾相同、開頭不同,所以我把每個 word 反轉後建 trie,
+        query 時從最新的字元往回讀,沿著 trie 走一次:碰到 word 的結尾就回傳 true,沒路就回傳 false。stream 只要用 deque 留最後 maxL 個字元,
+        每次 query 最多走 maxL 步。
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════ 7 · 複雜度 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">7</span>
+      <h2 class="sc-section__title">複雜度<span class="sc-section__title-en">// COMPLEXITY</span></h2>
+    </div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1032-nw">query = <strong>O(maxL)</strong></span>　　<span class="p1032-nw">S = <strong>O(S<sub>w</sub> + maxL)</strong></span></div>
+      <p class="sc-formula__hint">
+        <code>S<sub>w</sub></code> = 所有 word 的總字元數。建 trie 是 <code>O(S<sub>w</sub>)</code>。每次 query 是一次 <code>push_back</code>、最多一次 <code>pop_front</code>,再往回走最多 <code>maxL</code> 步。
+        實測最壞輸入:每次最多 <code><span class="nm">200</span></code> 步,<code><span class="nm">4</span>×<span class="nm">10</span>⁴</code> 次 query 共 <code><span class="nm">7980100</span></code> 步、<code><span class="nm">11.4</span> ms</code>。
+      </p>
+    </div>
+
+    <div class="p1032-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>成本</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>建 trie</td><td><code>O(S<sub>w</sub>)</code></td><td>每個字元最多新增一個節點</td></tr>
+        <tr><td>每次 query</td><td><code>O(maxL)</code></td><td>deque 更新 <code>O(<span class="nm">1</span>)</code>,往回走最多 <code>maxL</code> 步</td></tr>
+        <tr><td>空間</td><td><code>O(S<sub>w</sub> + maxL)</code></td><td>2000 個長度 200 的隨機 word 實測 <code><span class="nm">396561</span></code> 個節點</td></tr>
+        <tr><td>常數</td><td><span class="p1032-nw">每個節點 <code><span class="nm">216</span></code> bytes</span></td><td>26 個指標;上面那組輸入約 <code><span class="nm">85.7</span> MB</code></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 8 · 一句洞察 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">8</span>
+      <h2 class="sc-section__title">一句洞察<span class="sc-section__title-en">// INSIGHT</span></h2>
+    </div>
+
+    <div class="sc-insight">
+      要比對的是<strong>結尾相同、開頭不同</strong>的一群字串 → <strong>把字反轉再建 trie</strong>,讓它們變成開頭相同,一次往下走就全部檢查完。
+      和 <a href="../p208/index.html">208</a> 的 trie 完全一樣,差別只在插入前先反轉、查詢時從尾巴往回讀。
+    </div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager">
+    <a class="sc-pager__item sc-pager__item--prev" href="../../index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">← 回 10 分類</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="code.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">程式碼與複雜度</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// ONE-LINE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">word 反轉後建 trie;deque 從 back 放、超過 maxL 從 front 刪;query 從 back 往回走一次,碰到 isWord 回傳 true,沒路回傳 false。</div>
+    <div class="sc-summary-bar__detail">TRIE · STREAM OF CHARACTERS</div>
+  </div>
+
+  <script src="../../../../assets/js/viz/_gridpaper.js"></script>
+  <script src="../../../../assets/js/viz/p1032-streamtrie.js"></script>
+</body>
+</html>

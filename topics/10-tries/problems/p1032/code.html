@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1032 · Stream of Characters // CODE // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/pitfall-card.css" />
+  <style>
+    /* p1032:行內程式碼、算式不從中間斷行;表格放不下時在自己的框裡橫向捲動,不擠壓欄位 */
+    .sc-section code { white-space: nowrap; }
+    .p1032-tw { overflow-x: auto; }
+    .p1032-tw .sc-table { min-width: 520px; }
+    .p1032-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">10 · Tries</a> / P1032</span>
+    <span><a href="https://leetcode.com/problems/stream-of-characters/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">字元流</h1>
+    <p class="sc-mast__subtitle">// CODE · 實作與複雜度</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★★☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1032</span>
+      <span class="sc-mast__sep">|</span>
+      <span>HARD</span>
+      <span class="sc-mast__sep">|</span>
+      <span>C++17</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 2 / 3 · CODE
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 完整實作 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">完整實作 · 反轉 trie + deque<span class="sc-section__title-en">// O(maxL) PER QUERY</span></h2>
+    </div>
+
+    <div class="sc-codewindow">
+      <div class="sc-codewindow__chrome">
+        <span class="sc-codewindow__dot sc-codewindow__dot--r"></span>
+        <span class="sc-codewindow__dot sc-codewindow__dot--y"></span>
+        <span class="sc-codewindow__dot sc-codewindow__dot--g"></span>
+        <span class="sc-codewindow__tab">p1032.cpp</span>
+        <span class="sc-codewindow__lang">C++17</span>
+      </div>
+<pre class="sc-code"><span class="k">class</span> <span class="t">StreamChecker</span> <span class="p">{</span>
+    <span class="k">struct</span> <span class="t">TrieNode</span> <span class="p">{</span>
+        <span class="t">TrieNode</span><span class="p">*</span> child<span class="p">[</span><span class="n">26</span><span class="p">]</span> <span class="p">=</span> <span class="p">{};</span>
+        <span class="t">bool</span> isWord <span class="p">=</span> <span class="k">false</span><span class="p">;</span>
+    <span class="p">};</span>
+    <span class="t">TrieNode</span><span class="p">*</span> root <span class="p">=</span> <span class="k">new</span> <span class="t">TrieNode</span><span class="p">();</span>
+    <span class="t">deque</span><span class="p">&lt;</span><span class="t">char</span><span class="p">&gt;</span> dq<span class="p">;</span>
+    <span class="t">int</span> maxL <span class="p">=</span> <span class="n">0</span><span class="p">;</span>
+
+    <span class="t">void</span> <span class="f">insert</span><span class="p">(</span><span class="t">string</span> w<span class="p">)</span> <span class="p">{</span>
+        <span class="f">reverse</span><span class="p">(</span>w<span class="p">.</span><span class="f">begin</span><span class="p">(),</span> w<span class="p">.</span><span class="f">end</span><span class="p">());</span>
+        <span class="t">TrieNode</span><span class="p">*</span> cur <span class="p">=</span> root<span class="p">;</span>
+        <span class="k">for</span> <span class="p">(</span><span class="t">char</span> c <span class="p">:</span> w<span class="p">)</span> <span class="p">{</span>
+            <span class="k">if</span> <span class="p">(!</span>cur<span class="p">-&gt;</span>child<span class="p">[</span>c <span class="p">-</span> <span class="s">'a'</span><span class="p">])</span> cur<span class="p">-&gt;</span>child<span class="p">[</span>c <span class="p">-</span> <span class="s">'a'</span><span class="p">]</span> <span class="p">=</span> <span class="k">new</span> <span class="t">TrieNode</span><span class="p">();</span>
+            cur <span class="p">=</span> cur<span class="p">-&gt;</span>child<span class="p">[</span>c <span class="p">-</span> <span class="s">'a'</span><span class="p">];</span>
+        <span class="p">}</span>
+        cur<span class="p">-&gt;</span>isWord <span class="p">=</span> <span class="k">true</span><span class="p">;</span>
+    <span class="p">}</span>
+
+<span class="k">public</span><span class="p">:</span>
+    <span class="f">StreamChecker</span><span class="p">(</span><span class="t">vector</span><span class="p">&lt;</span><span class="t">string</span><span class="p">&gt;&amp;</span> words<span class="p">)</span> <span class="p">{</span>
+        <span class="k">for</span> <span class="p">(</span><span class="k">const</span> <span class="t">string</span><span class="p">&amp;</span> w <span class="p">:</span> words<span class="p">)</span> <span class="p">{</span>
+            <span class="f">insert</span><span class="p">(</span>w<span class="p">);</span>
+            maxL <span class="p">=</span> <span class="f">max</span><span class="p">(</span>maxL<span class="p">,</span> <span class="p">(</span><span class="t">int</span><span class="p">)</span>w<span class="p">.</span><span class="f">size</span><span class="p">());</span>
+        <span class="p">}</span>
+    <span class="p">}</span>
+
+    <span class="t">bool</span> <span class="f">query</span><span class="p">(</span><span class="t">char</span> letter<span class="p">)</span> <span class="p">{</span>
+        dq<span class="p">.</span><span class="f">push_back</span><span class="p">(</span>letter<span class="p">);</span>
+        <span class="k">if</span> <span class="p">((</span><span class="t">int</span><span class="p">)</span>dq<span class="p">.</span><span class="f">size</span><span class="p">()</span> <span class="p">&gt;</span> maxL<span class="p">)</span> dq<span class="p">.</span><span class="f">pop_front</span><span class="p">();</span>
+
+        <span class="t">TrieNode</span><span class="p">*</span> cur <span class="p">=</span> root<span class="p">;</span>
+        <span class="k">for</span> <span class="p">(</span><span class="t">int</span> i <span class="p">=</span> <span class="p">(</span><span class="t">int</span><span class="p">)</span>dq<span class="p">.</span><span class="f">size</span><span class="p">()</span> <span class="p">-</span> <span class="n">1</span><span class="p">;</span> i <span class="p">&gt;=</span> <span class="n">0</span><span class="p">;</span> <span class="p">--</span>i<span class="p">)</span> <span class="p">{</span>
+            cur <span class="p">=</span> cur<span class="p">-&gt;</span>child<span class="p">[</span>dq<span class="p">[</span>i<span class="p">]</span> <span class="p">-</span> <span class="s">'a'</span><span class="p">];</span>
+            <span class="k">if</span> <span class="p">(!</span>cur<span class="p">)</span> <span class="k">return</span> <span class="k">false</span><span class="p">;</span>        <span class="c">// 沒有這條路</span>
+            <span class="k">if</span> <span class="p">(</span>cur<span class="p">-&gt;</span>isWord<span class="p">)</span> <span class="k">return</span> <span class="k">true</span><span class="p">;</span>  <span class="c">// 碰到某個 word 的結尾</span>
+        <span class="p">}</span>
+        <span class="k">return</span> <span class="k">false</span><span class="p">;</span>
+    <span class="p">}</span>
+<span class="p">};</span></pre>
+    </div>
+
+    <div class="sc-insight" style="margin-top:14px;">
+      <strong>三個地方不能寫反:插入前反轉、超過就丟最舊的、先移動再檢查。</strong><br />
+      <code>insert</code> 先 <code>reverse</code>,query 才能從 back 往回讀;<br />
+      deque 從 back 放,超過 <code>maxL</code> 用 <code>pop_front</code> 丟掉最舊的字元;<br />
+      迴圈裡先 <code>cur = cur-&gt;child[...]</code>,再檢查 <code>nullptr</code> 和 <code>isWord</code>,碰到第一個 word 就停。<br />
+      這三處寫錯任何一處都有實測反例:前兩處和「碰到就停」在第 3 節的卡片,「先檢查再移動」在卡片下方的小提醒。
+    </div>
+
+    <p>
+      <code>struct TrieNode</code>、<code>insert</code>、<code>root</code>、<code>dq</code>、<code>maxL</code> 都放在 <code>public:</code> 之前,也就是 private;外部只需要 constructor 和 <code>query</code>。
+      這份程式沒有釋放 <code>new</code> 出來的節點,LeetCode 上沒有影響;正式專案要寫 destructor,或改用 <code>unique_ptr</code>。
+    </p>
+
+    <p style="margin-top:14px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:0.04em;">
+      🎧 面試模擬 · <a href="mock.html" target="_blank" rel="noopener">UMPIRE mock · 逐句點播有聲版 ↗</a>
+    </p>
+    <audio controls preload="metadata" src="mock.mp3" style="width:100%;margin-top:6px;"></audio>
+  </section>
+
+  <!-- ════════════ 2 · 複雜度分析 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">複雜度分析<span class="sc-section__title-en">// COST PER STEP</span></h2>
+    </div>
+
+    <div class="p1032-tw"><table class="sc-table">
+      <thead><tr><th>步驟</th><th>次數</th><th>單次成本</th></tr></thead>
+      <tbody>
+        <tr><td>建 trie:<code>reverse</code> + 插入</td><td>每個 word 一次</td><td><code>O(|w|)</code>,合計 <code>O(S<sub>w</sub>)</code></td></tr>
+        <tr><td><code>push_back</code> + 最多一次 <code>pop_front</code></td><td>每次 query</td><td><code>O(<span class="nm">1</span>)</code></td></tr>
+        <tr><td>從 back 往回走 trie</td><td>每次 query</td><td>最多 <code>maxL</code> 步</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1032-nw">query = <strong>O(maxL)</strong></span>　　<span class="p1032-nw">S = <strong>O(S<sub>w</sub> + maxL)</strong></span></div>
+      <p class="sc-formula__hint">
+        實測最壞輸入 <code>words = {"b" + "a"×<span class="nm">199</span>}</code>、stream 是 <code><span class="nm">4</span>×<span class="nm">10</span>⁴</code> 個 <code>a</code>:每次最多走 <code><span class="nm">200</span></code> 步,共 <code><span class="nm">7980100</span></code> 步、<code><span class="nm">11.4</span> ms</code>。
+        正著建 trie、每個起點重走的寫法,在它自己的最壞輸入 <code>{"a"×<span class="nm">199</span> + "b"}</code> 上每次走 <code><span class="nm">20100</span></code> 步,共 <code><span class="nm">801333400</span></code> 步、<code><span class="nm">938</span> ms</code>。
+      </p>
+    </div>
+
+    <div class="p1032-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>結論</th></tr></thead>
+      <tbody>
+        <tr><td>時間</td><td>建 trie <code>O(S<sub>w</sub>)</code>;每次 query <code>O(maxL)</code>,<code>maxL ≤ <span class="nm">200</span></code></td></tr>
+        <tr><td>空間</td><td><code>O(S<sub>w</sub> + maxL)</code>:2000 個長度 200 的隨機 word 實測 <code><span class="nm">396561</span></code> 個節點</td></tr>
+        <tr><td>每個節點</td><td><code><span class="nm">216</span></code> bytes(26 個指標 + <code><span class="kw2">bool</span></code>),上面那組約 <code><span class="nm">85.7</span> MB</code></td></tr>
+        <tr><td><code>(<span class="kw2">int</span>)</code> 轉型</td><td><code>max(maxL, w.size())</code> 不轉型會 compile error;<code>dq.size() &gt; maxL</code> 不轉型會有 <code>-Wsign-compare</code> 警告</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 3 · 陷阱圖解 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">陷阱圖解<span class="sc-section__title-en">// PITFALLS</span></h2>
+    </div>
+    <p>每張卡都是把程式改壞一處,和暴力解對拍 <code><span class="nm">59094</span></code> 組小輸入(字母只有 <code>a</code>、<code>b</code>,1 到 3 個長度 1 到 3 的 word,stream 長度 1 到 6)找到的最小反例。</p>
+
+    <div class="pk-list">
+
+      <div class="pk" data-n="1">
+        <div class="pk__title">插入前沒有反轉</div>
+        <div class="pk__diff">
+          <div class="pk__del">// 沒有 reverse,直接插入</div>
+          <div class="pk__add">reverse(w.begin(), w.end());<span class="pk__hint">← query 從 back 讀</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><code>words = ["ab"]</code>，</span><span class="pk__nw">stream <code>"ab"</code>，</span><span class="pk__nw">第 2 次 query：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag"></span><span class="pk__cells"><span class="pk__idx">讀1</span><span class="pk__idx">讀2</span></span></div>
+          <div class="pk__row"><span class="pk__tag">讀到</span><span class="pk__cells"><span class="pk__cell pk__cell--on">b</span><span class="pk__cell pk__cell--on">a</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__ok">反轉 ✓</span><span class="pk__cells"><span class="pk__cell pk__cell--on">b</span><span class="pk__cell pk__cell--on">a</span></span><span class="pk__note"><span class="pk__nw">路徑 b → a，</span><span class="pk__nw">走到 word 結尾</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__red">沒反轉 ✗</span><span class="pk__cells"><span class="pk__cell pk__cell--bad">a</span><span class="pk__cell">b</span></span><span class="pk__note pk__red"><span class="pk__nw">root 只有 a，</span><span class="pk__nw">讀 b 就沒路</span></span></div>
+        </div>
+        <div class="pk__p">從 back 讀到的是<strong><span class="pk__nw">suffix 反過來</span></strong>，trie 裡也要存<span class="pk__nw">反過來的字</span>。<span class="pk__nw">窮舉錯</span> <code><span class="nm">28496</span></code> 組。</div>
+        <div class="pk__score"><span>得到 <b class="pk__red"><span class="pk__circ">[F,F]</span></b></span><span>正解 <b class="pk__ok">[F,T]</b></span></div>
+      </div>
+
+      <div class="pk" data-n="2">
+        <div class="pk__title">超過 maxL 時丟錯一端</div>
+        <div class="pk__diff">
+          <div class="pk__del">dq.pop_back();</div>
+          <div class="pk__add">dq.pop_front();<span class="pk__hint">← 要丟最舊的</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><code>words = ["a"]</code>，</span><span class="pk__nw"><code>maxL = <span class="nm">1</span></code>，</span><span class="pk__nw">stream <code>"ab"</code>，</span><span class="pk__nw">第 2 次 query 後</span><span class="pk__nw">的 deque：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag pk__ok">front ✓</span><span class="pk__cells"><span class="pk__cell pk__cell--on">b</span></span><span class="pk__note"><span class="pk__nw">留下最新的 b，</span><span class="pk__nw">沒有 word 以 b 結尾</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__red">back ✗</span><span class="pk__cells"><span class="pk__cell pk__cell--bad">a</span></span><span class="pk__note pk__red"><span class="pk__nw">剛放進來的 b 被丟掉，</span><span class="pk__nw">又讀到舊的 a</span></span></div>
+        </div>
+        <div class="pk__p"><code>push_back</code> 之後，back 是<strong><span class="pk__nw">剛加進來的字元</span></strong>，<span class="pk__nw">超過長度</span>要從 front 丟。<span class="pk__nw">窮舉錯</span> <code><span class="nm">36674</span></code> 組。</div>
+        <div class="pk__score"><span>得到 <b class="pk__red"><span class="pk__circ">[T,T]</span></b></span><span>正解 <b class="pk__ok">[T,F]</b></span></div>
+      </div>
+
+      <div class="pk" data-n="3">
+        <div class="pk__title">走完整個 deque 才判斷</div>
+        <div class="pk__diff">
+          <div class="pk__del">// 走完才 return cur-&gt;isWord;</div>
+          <div class="pk__add">if (cur-&gt;isWord) return true;<span class="pk__hint">← 碰到就停</span></div>
+        </div>
+        <div class="pk__case">最小反例 <span class="pk__nw"><code>words = ["a", "aa"]</code>，</span><span class="pk__nw">stream <code>"ba"</code>，</span><span class="pk__nw">第 2 次 query</span><span class="pk__nw">的 deque 是</span> <span class="pk__nw"><code>[b, a]</code>：</span></div>
+        <div class="pk__grid">
+          <div class="pk__row"><span class="pk__tag"></span><span class="pk__cells"><span class="pk__idx">讀 a</span><span class="pk__idx">讀 b</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__ok">提早停 ✓</span><span class="pk__cells"><span class="pk__cell pk__cell--on">a</span></span><span class="pk__note"><span class="pk__nw">a 是 word，</span><span class="pk__nw">回傳 true</span></span></div>
+          <div class="pk__row"><span class="pk__tag pk__red">走完 ✗</span><span class="pk__cells"><span class="pk__cell pk__cell--on">a</span><span class="pk__cell pk__cell--bad">b</span></span><span class="pk__note pk__red"><span class="pk__nw">繼續讀 b，</span><span class="pk__nw">沒路，回傳 false</span></span></div>
+        </div>
+        <div class="pk__p">短的 word 會<strong><span class="pk__nw">先被碰到</span></strong>，後面還有沒有路<span class="pk__nw">都不重要</span>。<span class="pk__nw">窮舉錯</span> <code><span class="nm">31302</span></code> 組。</div>
+        <div class="pk__score"><span>得到 <b class="pk__red"><span class="pk__circ">[F,F]</span></b></span><span>正解 <b class="pk__ok">[F,T]</b></span></div>
+      </div>
+
+    </div>
+
+    <div class="pk-aside">小提醒：同一批輸入裡，下面幾種寫法也都找得到反例：反轉了卻從 front 往後讀（錯 <code><span class="nm">37906</span></code> 組）；沒反轉又從 front 讀（錯 <code><span class="nm">31830</span></code> 組）；迴圈裡先檢查 <code>isWord</code> 再移動 <code>cur</code>（錯 <code><span class="nm">36932</span></code> 組，<code>words = ["a"]</code> 第 1 次 query 就錯）；條件寫成 <code>&gt;= maxL</code>（錯 <code><span class="nm">22670</span></code> 組）。完全不刪 deque 答案不會錯：<span class="pk__nw">超過 1 億組</span>窮舉都一致，因為走 trie 本來就在 <code>maxL</code> 步內停下，只是 deque 會長到 <code><span class="nm">4</span>×<span class="nm">10</span>⁴</code> 個字元。</div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager">
+    <a class="sc-pager__item sc-pager__item--prev" href="index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">概念與策略</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="review.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">複習考卷</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// CODE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">insert 先 reverse;push_back 後超過 maxL 用 pop_front;從 back 往回走時先移動 cur,再檢查 nullptr 和 isWord。三處各有實測反例。size() 和 int 混用要轉型。</div>
+    <div class="sc-summary-bar__detail">LEETCODE 1032 · STREAM OF CHARACTERS</div>
+  </div>
+
+</body>
+</html>
