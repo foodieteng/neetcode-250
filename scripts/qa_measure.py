@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""qa_measure.py — 送審前的機械式版面檢查(主線程在 PHASE D 之前先跑)。
+
+用法:
+  python3 scripts/qa_measure.py topics/<NN>-<slug>/problems/<pXXX>
+  python3 scripts/qa_measure.py topics/10-tries/problems/p1032 --shots /tmp/nc-check/p1032/shots
+  python3 scripts/qa_measure.py <dir> --widths 940,390 --pages code.html
+
+檢查(每頁 × 每個寬度,預設 940 / 390 / 360 / 320):
+  1. 頁面 scrollWidth 不可超過範本頁(topics/01-arrays-hashing/problems/p1001 的同名頁)同寬度的值
+  2. code.html 陷阱卡:.pk__diff scrollWidth ≤ clientWidth、卡片內沒有元素超出卡片、
+     標籤文字(.pk__tag)離格子 ≥ 12px、分數列在同一行
+  3. review.html:先把所有 <details> 打開(等同交卷後),再量一次 scrollWidth
+  4. index.html 的方格筆記本動畫(#viz-canvas):逐步按 Next 走完所有步驟,
+     canvas 高度和 #viz-label 高度必須每步相同、.sc-viz__cvwrap 不可橫向溢出
+  5. 任何頁面:沒有 class 未定義的元件請另外跑 scripts/check_classes.py
+
+字型:Google Fonts 連不到時(雲端 sandbox),自動改用本機的 @fontsource/lxgw-wenkai-tc。
+  找的順序:環境變數 NC_FONT_DIR(指向含 400.css 的資料夾)→ /tmp/fs/node_modules/@fontsource/lxgw-wenkai-tc
+  沒有的話先裝一次:npm install --prefix /tmp/fs @fontsource/lxgw-wenkai-tc
+  找不到本機字型時照常連網;連不上就用系統字型,數字會有幾 px 誤差。
+
+--shots DIR:每頁每寬度存一張整頁截圖(動畫先按 Next 3 次;review 打開解答),給審查者看。
+結束碼:全部 PASS 為 0,有任何 FAIL 為 1。只需要 Python Playwright + Chromium。
+"""
+import argparse
+import os
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BASELINE_DIR = ROOT / 'topics' / '01-arrays-hashing' / 'problems' / 'p1001'
+PAGES = ['index.html', 'code.html', 'review.html', 'mock.html']
+
+MEASURE_JS = r"""
+(opts) => {
+  const out = { sw: document.documentElement.scrollWidth, issues: [] };
+  // 陷阱卡
+  document.querySelectorAll('.pk').forEach((card, ci) => {
+    const n = ci + 1, cr = card.getBoundingClientRect();
+    const cs = getComputedStyle(card);
+    const right = cr.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+    card.querySelectorAll('.pk__diff').forEach(d => {
+      if (d.scrollWidth > d.clientWidth + 0.5) out.issues.push(`PITFALL ${n} .pk__diff 溢出 ${d.scrollWidth}/${d.clientWidth}`);
+    });
+    const seen = new Set();
+    card.querySelectorAll('*').forEach(e => {
+      if (e.closest('.pk__diff')) return;                       // diff 自己會捲動,上面已經量過
+      const r = e.getBoundingClientRect();
+      if (r.width && r.right > right + 1) {
+        const k = e.className || e.tagName;
+        if (!seen.has(k)) { seen.add(k); out.issues.push(`PITFALL ${n} ${k} 超出卡片內容區 ${Math.round(r.right - right)}px`); }
+      }
+    });
+    card.querySelectorAll('.pk__row').forEach(row => {
+      const t = row.querySelector('.pk__tag'), c = row.querySelector('.pk__cells');
+      if (!t || !c || !t.textContent.trim()) return;
+      const rg = document.createRange(); rg.selectNodeContents(t);
+      const gap = c.getBoundingClientRect().left - rg.getBoundingClientRect().right;
+      if (gap < 12) out.issues.push(`PITFALL ${n} 標籤「${t.textContent.trim()}」離格子只有 ${gap.toFixed(1)}px(需 ≥ 12)`);
+    });
+    const sc = card.querySelector('.pk__score');
+    if (sc) {
+      const tops = [...sc.children].map(e => Math.round(e.getBoundingClientRect().top));
+      if (new Set(tops).size > 1) out.issues.push(`PITFALL ${n} 分數列換行了`);
+    }
+  });
+  return out;
+}
+"""
+
+
+def find_font_dir():
+    cands = []
+    if os.environ.get('NC_FONT_DIR'):
+        cands.append(Path(os.environ['NC_FONT_DIR']))
+    cands.append(Path('/tmp/fs/node_modules/@fontsource/lxgw-wenkai-tc'))
+    for d in cands:
+        if (d / '400.css').exists():
+            return d
+    return None
+
+
+def install_font_routes(page, font_dir):
+    """把 Google Fonts 的請求換成本機 @fontsource 檔案,字型在頁面載入時就到位(動畫才會用對的字型鎖高度)。"""
+    css = re.sub(r'url\(\./files/', 'url(https://fonts.gstatic.com/local/', (font_dir / '400.css').read_text())
+
+    def handle(route):
+        url = route.request.url
+        if 'fonts.googleapis.com' in url and 'LXGW' in url:
+            route.fulfill(status=200, content_type='text/css', body=css, headers={'Access-Control-Allow-Origin': '*'})
+        elif '/local/' in url:
+            f = font_dir / 'files' / url.rsplit('/', 1)[-1]
+            if f.exists():
+                route.fulfill(status=200, content_type='font/woff2', body=f.read_bytes(), headers={'Access-Control-Allow-Origin': '*'})
+            else:
+                route.abort()
+        else:
+            route.abort()                  # 其他 Google 字型(Noto / JetBrains Mono)連不到,用系統字型
+    page.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), handle)
+
+
+def open_page(browser, path, width, font_dir):
+    page = browser.new_page(viewport={'width': width, 'height': 900})
+    if font_dir:
+        install_font_routes(page, font_dir)
+    page.goto(path.resolve().as_uri())
+    page.wait_for_timeout(700)
+    page.evaluate("document.fonts && document.fonts.ready")
+    page.wait_for_timeout(300)
+    return page
+
+
+def check_animation(page):
+    """逐步走完動畫:canvas / label 高度每步相同、cvwrap 不溢出。回傳問題清單。"""
+    issues = []
+    if not page.query_selector('#viz-canvas') or not page.query_selector('#viz-next'):
+        return issues
+    step_txt = page.inner_text('#viz-step')
+    m = re.search(r'/\s*(\d+)', step_txt)
+    total = int(m.group(1)) if m else 0
+    page.click('#viz-reset')
+    heights, labels = set(), set()
+    for k in range(total + 1):
+        h = page.evaluate("""() => {
+          const c = document.getElementById('viz-canvas'), w = c.closest('.sc-viz__cvwrap'), l = document.getElementById('viz-label');
+          return [Math.round(c.getBoundingClientRect().height), Math.round(l.getBoundingClientRect().height),
+                  w ? w.scrollWidth - w.clientWidth : 0];
+        }""")
+        heights.add(h[0]); labels.add(h[1])
+        if h[2] > 0:
+            issues.append(f'動畫第 {k} 步 .sc-viz__cvwrap 橫向溢出 {h[2]}px')
+            break
+        if k < total:
+            page.click('#viz-next')
+    if len(heights) > 1:
+        issues.append(f'動畫 canvas 高度會變動:{sorted(heights)}')
+    if len(labels) > 1:
+        issues.append(f'動畫說明區高度會變動:{sorted(labels)}')
+    page.click('#viz-reset')
+    return issues
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('problem_dir')
+    ap.add_argument('--widths', default='940,390,360,320')
+    ap.add_argument('--pages', default=','.join(PAGES))
+    ap.add_argument('--shots', default='')
+    a = ap.parse_args()
+
+    from playwright.sync_api import sync_playwright
+
+    pdir = (ROOT / a.problem_dir) if not Path(a.problem_dir).is_absolute() else Path(a.problem_dir)
+    widths = [int(w) for w in a.widths.split(',')]
+    font_dir = find_font_dir()
+    print('字型:' + ('本機 @fontsource LXGW WenKai TC' if font_dir else '連網 / 系統字型(數字可能有幾 px 誤差)'))
+    shots = Path(a.shots) if a.shots else None
+    if shots:
+        shots.mkdir(parents=True, exist_ok=True)
+
+    fails = 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        for name in a.pages.split(','):
+            path = pdir / name
+            if not path.exists():
+                continue
+            base = BASELINE_DIR / name
+            for w in widths:
+                page = open_page(browser, path, w, font_dir)
+                if name == 'review.html':
+                    page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+                    page.wait_for_timeout(150)
+                r = page.evaluate(MEASURE_JS, {})
+                issues = list(r['issues'])
+                issues += check_animation(page)
+                bsw = None
+                if base.exists() and base != path:
+                    bp = open_page(browser, base, w, font_dir)
+                    if name == 'review.html':
+                        bp.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+                        bp.wait_for_timeout(150)
+                    bsw = bp.evaluate('document.documentElement.scrollWidth')
+                    bp.close()
+                    if r['sw'] > bsw:
+                        issues.append(f'頁面 scrollWidth {r["sw"]} > 範本 p1001 的 {bsw}')
+                elif r['sw'] > w + 5:
+                    issues.append(f'頁面 scrollWidth {r["sw"]} > {w}+5')
+                if shots:
+                    if page.query_selector('#viz-next'):
+                        for _ in range(3):
+                            page.click('#viz-next')
+                    page.screenshot(path=str(shots / f'{path.stem}_{w}.png'), full_page=True)
+                page.close()
+                tag = 'PASS' if not issues else 'FAIL'
+                fails += bool(issues)
+                extra = f'(範本 {bsw})' if bsw is not None else ''
+                print(f'{tag}  {name:12s} {w:5d}px  scrollWidth {r["sw"]}{extra}')
+                for i in issues:
+                    print('      - ' + i)
+        browser.close()
+    print(('全部 PASS' if not fails else f'{fails} 項 FAIL') + (f';截圖在 {shots}' if shots else ''))
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == '__main__':
+    main()

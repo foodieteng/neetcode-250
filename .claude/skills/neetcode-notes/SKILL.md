@@ -74,8 +74,8 @@ Runs first and blocks everything else, because every page quotes its numbers. Th
 
 | Agent | Owns |
 | --- | --- |
-| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) from the Trace section, then run the headless-Chrome screenshot loop itself (1280 / 940 / 720 / 600 / 390 / 360 / 320, every step) and **keep iterating until the layout passes**. Hand it Integration steps 5–6 + the Animation rules verbatim. Return the JS path + the widths/steps it verified. |
-| **B2 · mock + 語音** | Write the transcript directly as `mock.html` (the `leetcode-mock-png` dialogue spec + dark template, no PNG render), write `mock.script.json`, run `scripts/make_mock_audio.py` → `mock.mp3`, screenshot-check 880 + 390. Hand it the fact sheet + the exact C++ + Integration step 7 verbatim. |
+| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) from the Trace section, then run the screenshot loop itself (widths and sweep: theme section → *Verification*) and **keep iterating until the layout passes**. Hand it Integration steps 5–6 + the Animation rules verbatim. Return the JS path + the widths/steps it verified **with the measured table** — PHASE D reuses this report instead of re-running it (see PHASE D scope). |
+| **B2 · mock + 語音** | Write the transcript directly as `mock.html` (the `leetcode-mock-png` dialogue spec + dark template, no PNG render), write `mock.script.json`, run `python3 scripts/make_mock_audio.py <dir> --check` (offline prose-vs-script check) and, **only where speech synthesis is reachable** (see step 7), the full build → `mock.mp3`; screenshot-check 880 + 390. Hand it the fact sheet + the exact C++ + Integration step 7 verbatim. |
 
 These two touch disjoint files and neither reads the other's output, so they parallelize cleanly.
 
@@ -85,18 +85,29 @@ Write `index.html` / `code.html` / `review.html` yourself, then flip status → 
 
 ### PHASE D · 版面抽查(1 agent, after C — blocks the commit **and every push**)
 
-> 🔒 **沒有 fresh subagent review PASS,就不准 push。** 這條適用於**每一次** push:新題目、使用者回報問題後的修正、只改一個 class 的小修都一樣。流程固定是「修改 → 開新的 subagent 跑 PHASE D(至少涵蓋改到的頁面)→ PASS → commit → push」。主線程自己截圖看過不算 review。
-> 實際教訓(P1015):PHASE D 只量了溢出,沒發現第 2 節三張卡片用了 CSS 沒定義的 `sc-ko__card`,整節變成純文字就上線了;使用者回報後的修正又沒經過 review 就直接 push。
+> 🔒 **沒有 fresh subagent review PASS,就不准 push**(每一次 push 都算,包括小修;主線程自己截圖不算 review)。完整條件見 **🔒 Push 前檢查清單**。
+> 實際教訓(P1015):只量了溢出,沒發現第 2 節用了 CSS 沒定義的 `sc-ko__card`,整節變成純文字就上線;之後的修正又沒經過 review 就 push。
+
+**送審前先跑機械檢查(主線程,幾秒鐘;審查者也要附上這兩個輸出):**
+```bash
+python3 scripts/check_classes.py topics/<NN>-<slug>/problems/<pXXX>/*.html   # 必須 0
+python3 scripts/qa_measure.py topics/<NN>-<slug>/problems/<pXXX>              # 必須全部 PASS
+```
+`qa_measure.py` 量的是過去審查最常抓到的問題:頁面 `scrollWidth` 不可超過 P1001 同名頁同寬度的值、`.pk__diff` 溢出、卡片內元素超出卡片、陷阱卡標籤離格子 < 12px、分數列換行、考卷展開解答後變寬、動畫 canvas／說明區高度每步不同或 cvwrap 溢出。**沒有全部 PASS 不要開審查 agent** —— P1032 的第 1、2 輪審查(共 25 分鐘)抓到的幾乎都是這些數字。字型備援寫在腳本開頭:雲端連不到 Google Fonts 時先 `npm install --prefix /tmp/fs @fontsource/lxgw-wenkai-tc`(或設 `NC_FONT_DIR`)。
+
+**審查範圍(避免重做):**
+- **第一輪 = 全面審查**,但動畫只在「B1 之後 JS 有改過」時才重跑完整的方格筆記本 QA;沒改過就引用 B1 的量測表,只在 940 和 390 各抽一個中間步驟看圖。P1032 同一支動畫被完整驗證了 4 次(B1 + 3 輪審查,每輪 351 張截圖),是那次最大的浪費。
+- **修正輪 = 只驗「上一輪的問題清單 + 這次改到的檔案」**,再對改到的頁面跑一次 `qa_measure.py`。不要整套重做。
+- 審查者用 `qa_measure.py --shots <dir>` 產生截圖,不要每個 agent 重寫 Playwright 腳本和字型處理。
 
 Everything rendered gets eyeballed by a **fresh `general-purpose` agent that did not build it** — the builder grading its own layout misses the same bugs twice. Hand the agent only the problem dir + this spec:
 
-- **先跑 class 檢查(機械式,必須 0):** `python3 scripts/check_classes.py topics/<NN>-<slug>/problems/<pXXX>/*.html`,結尾要是 `0 page(s) with undefined classes`。class 沒定義 = 那個元件沒套到樣式,會變成純文字。
 - **逐節和範本頁對照(要開兩張截圖並排看):** 每個 section 的元件都要長得和範本一樣 —— `.sc-ko` 對照 `topics/04-stack/problems/p155/index.html`(A/B/C 徽章、灰色刪除線淘汰卡、紅框採用卡)、段考卷對照 `p739/review.html`。任何一節看起來像「沒排版的純文字」就是 FAIL,即使沒有溢出。
-- **Render every page it finds** (`index.html` / `code.html` / `review.html` / `mock.html`) full-page in headless Chrome: study-card pages at **940 and 390**, mock at **880 and 390**. Before shooting: review → shoot once as-is, then answer a few questions wrong and click 交卷 and shoot again; animation pages → click Next 2–3 times (mid-step is where overlaps hide); mock → confirm the sticky audio bar, then scroll mid-page and shoot again.
-- **LOOK at every screenshot** and flag: clipped or overlapping text, elements touching (<12px), horizontal page overflow (`scrollWidth` at 390 may be up to 395 — the site-wide baseline; flag only >395), canvas cut off, sticky bar covering content, table columns crushed into vertical letter-stacks, code escaping its box, beige chip backgrounds that should not exist (printed-ink rule).
+- **Render every page it finds** (`index.html` / `code.html` / `review.html` / `mock.html`) full-page (`qa_measure.py --shots`): study-card pages at **940 and 390**, mock at **880 and 390**. Before shooting: review → shoot once as-is, then answer a few questions wrong and click 交卷 and shoot again; animation pages → click Next 2–3 times (mid-step is where overlaps hide); mock → confirm the sticky audio bar, then scroll mid-page and shoot again.
+- **LOOK at every screenshot** and flag: clipped or overlapping text, elements touching (<12px), horizontal page overflow beyond the P1001 page at the same width (`qa_measure.py` prints both), canvas cut off, sticky bar covering content, table columns crushed into vertical letter-stacks, code escaping its box, beige chip backgrounds that should not exist (printed-ink rule).
 - **Report per page × width: `PASS` or the exact issue + a cropped screenshot path.** No "looks fine" without listing what it rendered. 報告要附 `check_classes.py` 的輸出,以及每一節「和範本對照:一致 / 不一致」。
 
-Main thread fixes every flagged issue and re-runs PHASE D until all PASS — only then step 8 (flip status) and the commit.
+Main thread fixes every flagged issue and re-runs PHASE D (scoped, see above) until all PASS — only then step 8 (flip status) and the commit.
 
 ### Wall-clock discipline(跑快一點)
 
@@ -104,6 +115,7 @@ Main thread fixes every flagged issue and re-runs PHASE D until all PASS — onl
 - **每個 A agent 給預算:單項檢查 ≤ ~90 秒。** 空間大就用編譯過的 C++ 窮舉,不用 Python;尺寸取預算內跑得完的,回報實際測的組數。五個驗完的變體勝過十一個驗一半的。
 - **Sheet 一到,B1 + B2 在同一則訊息發出。** 語音合成已是 4 路並發(8 分鐘 mp3 約 1 分鐘)。
 - **截圖同一個 session 抓完**:一個寬度開一次頁面,mid-step 和 final 在同一次裡抓,不要每張圖重啟瀏覽器。
+- **雲端 sandbox 不做 mp3。** 語音合成走 WebSocket,雲端的網路 proxy 不支援,試了也會失敗 —— 不要重試或繞路。直接交付 `mock.html` + `mock.script.json`(`make_mock_audio.py --check` 要過),在回報裡請使用者在本機跑 `python3 scripts/make_mock_audio.py <dir>` 再 push mp3。
 
 ### 🚫 Never parallelize these
 
@@ -127,48 +139,23 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    - Keep NeetCode's ordering within the category if known (easy warm-ups first).
    - `difficulty` one of `easy` / `med` / `hard`.
 
-3. **Scaffold the 3-page set** at `topics/<NN>-<slug>/problems/<pXXX>/`. Mirror the canonical template (the first completed problem) and replace per-problem content. Required path adjustments:
+3. **Scaffold the 3-page set** at `topics/<NN>-<slug>/problems/<pXXX>/`. Mirror the canonical pages (P1001 for all three pages + mock; P739 for the exam; P1049 for pitfall cards) and replace per-problem content. Required path adjustments:
    - CSS link uses `../../../../assets/css/study-card.css`
    - Crumb / nav back to category index uses `../../index.html`
    - Sibling subpage links use bare `index.html` / `code.html` / `review.html`
    - The "原題 ↗" link is the LeetCode URL `https://leetcode.com/problems/<url-slug>/`
 
-4. **🔴 MANDATORY: compile & run the C++ on the sample I/O before pasting it into `code.html`.** (Fan this out — PHASE A above. The steps below are what those agents must do.) A wrong solution in the notes is worse than no notes. Do it in a scratch dir, never commit scratch files:
-   ```bash
-   mkdir -p /tmp/nc-check && cd /tmp/nc-check
-   cat > sol.cpp <<'CPP'
-   ... the exact code you intend to put on the page ...
-   CPP
-   g++ -O2 -std=c++17 sol.cpp -o sol && ./sol < sample.in
-   # compare stdout against EVERY LeetCode example line-for-line
-   ```
-   - LeetCode problems are function-signature based. Wrap the `Solution` method in a tiny `main()` that reads/prints the examples so you can actually run it; verify against **every** example the problem lists, plus an edge case (empty input, single element, all-equal, max constraint).
-   - If the page shows **two implementations** (e.g. brute vs optimized), compile-run **both**; they must agree.
-   - If you can't reproduce the expected output, the code is wrong — **fix it before writing the page**, don't paste hopeful code.
-   - **Never leave dead placeholder lines** like `if (!(cond && 1)) {}` or `// 見下方` stubs — they compile but signal the logic was never run.
-   - The page's `// OUTPUT` trace block and any hand-trace must match what the verified binary actually prints.
+4. **🔴 MANDATORY: the C++ on the page is the exact code PHASE A1 compiled and ran** (scratch dir `/tmp/nc-check/<pid>/`, never committed): every official example + an edge case (empty, single element, all-equal, max constraint), via a tiny `main()` around the LeetCode signature. Two implementations on the page → both compiled, both agree. Can't reproduce an expected output → fix the code before writing the page. No dead placeholder lines (`if (!(cond && 1)) {}`, `// 見下方`). Any `// OUTPUT` / hand-trace must match what the binary prints.
 
-5. **If the algorithm benefits from animation**, write `assets/js/viz/<pid>-<algo>.js`. (Delegate to PHASE B1 — hand the agent this section verbatim plus step 6.) Reference `assets/js/viz/p114-lboard.js` / `p157-incexc.js` for the pattern:
+5. **If the algorithm benefits from animation**, write `assets/js/viz/<pid>-<algo>.js`. (Delegate to PHASE B1 — hand the agent this section verbatim plus step 6.)
    - **Theme: 方格筆記本 (grid-paper) — default for every new animation.** Files, markup, palette, responsive layout and clarity rules are in the **🟦 方格筆記本動畫主題** section below; start from `assets/js/viz/p1001-illumination.js`.
    - Step-by-step state machine driven by Reset / Prev / Play / Next
    - Single canvas per page; canvas + control IDs are `viz-canvas`, `viz-reset`, `viz-prev`, `viz-play`, `viz-next`, `viz-step`, `viz-label`
    - Live description via `<div class="sc-viz__label" id="viz-label">`
    - **🎬 ONE ANIMATION PER WRITE-UP (required).** If the problem has N distinct solution write-ups (e.g. DFS vs BFS, or Union-Find vs Dijkstra vs binary-search), the Concept page's 動畫演示 section must contain **N animations — one per approach**, each showing that approach's own mechanic (not the same animation reused). Give each its own prefixed IDs (`va-*`, `vb-*`, `vc-*` …), one `.sc-viz` block per approach, and load one JS file per approach. Same rule for base+general (`vb-*` / `vg-*`). Every canvas + control set must use a unique prefix so the instances don't collide.
-   - **📱 MOBILE (required).** Grid-paper animations are responsive (`layout(w)` re-flows, no sideways scroll) — see the theme section. Legacy canvases: every `<canvas>` ships inside `.sc-viz__cvwrap`, designed against the 620px floor — **Animation rules #7**.
+   - **📱 MOBILE (required)** — rules in the theme section (*Layout*) and Animation rules #7.
 
-6. **🟠 MANDATORY: screenshot-verify the animation layout before flipping to done.** The user cares a lot that the canvas is *整齊好看、不被切到*. Eyeballing the JS is not enough — render every animation step in headless Chrome and look at the image:
-   ```bash
-   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --disable-gpu --no-sandbox \
-     --screenshot=/tmp/nc-check/render.png --window-size=980,5200 --virtual-time-budget=4000 \
-     "file:///tmp/nc-check/render.html"
-   # Read the PNG and CHECK: no text/cells clipped, no overlaps, no dead zone > ~80px,
-   # every step visibly changes something. Test ~940px AND ~720px widths — AND grab a mid-step
-   # (not just step 0): auto-click Next a couple times in a <script> so the equation/active-cell
-   # band is on screen, since that is where overlaps hide.
-   ```
-   - On Linux/cloud the binary is `google-chrome` (or `chromium`) with the same flags.
-   - The `string.length`-based bbox stub is **unreliable for CJK** — trust the rendered PNG, not the stub.
-   - Anything clipped/overlapping/dead-zoned: **fix the JS geometry per Animation rules #2–#3 and re-render.** Clear horizontal bands (see `p157-incexc.js`) is the layout that reliably passes.
+6. **🟠 MANDATORY: screenshot-verify the animation layout before flipping to done** (B1 does it). Widths, sweep and pass criteria: theme section → *Verification*. Trust the rendered PNG and the measured boxes, never a `string.length`-based bbox stub (wrong for CJK). Anything clipped/overlapping/dead-zoned: fix the JS geometry per Animation rules #2–#3 and re-render.
 
 7. **🎧 MANDATORY: 有聲 mock interview.** (Delegate to PHASE B2, in parallel with B1.) Every problem ships three mock files in `topics/<NN>-<slug>/problems/<pXXX>/` — no PNG; `mock.html` *is* the transcript:
 
@@ -180,7 +167,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
 
    Write the transcript straight into `mock.html`, following the `leetcode-mock-png` skill's dialogue spec (UMPIRE structure, signature phrases, simple-to-say English, Python-trace before any dry-run table) and its dark template — just skip the PNG render.
 
-   **M — match 講演算法類型,絕不引另一題 LeetCode。**「This problem reminds me of」後面接的是 pattern 的名字和它的機制(a greedy exchange argument / a sliding-window count / a monotonic stack / binary search on the answer …),再用一句話說這題為什麼符合那個 pattern 的使用條件。不說 "this is like LeetCode 322" — 面試裡引題號不真實,聽的人也未必做過那題。此規則管 `mock.html` 全文和語音;三頁學習卡之間的互相連結(筆記站導航)不受限。 If the problem has **two implementations**, the mock covers **both**. The mock's code boxes use the **same LeetCode layout** as `code.html` (see *C++ code layout* below) — paste, never re-indent by hand. Screenshot-check `mock.html` at ~880 and ~390 widths (code-box overflow scrolls inside the box; sticky audio bar doesn't cover text). Problems built before this change still carry a `mock.png` + 🎤 link — when touching one, transcribe it into `mock.html` and delete the PNG.
+   **M — match 講演算法類型,絕不引另一題 LeetCode。**「This problem reminds me of」後面接的是 pattern 的名字和它的機制(a greedy exchange argument / a sliding-window count / a monotonic stack / binary search on the answer …),再用一句話說這題為什麼符合那個 pattern 的使用條件。不說 "this is like LeetCode 322" — 面試裡引題號不真實,聽的人也未必做過那題。此規則管 `mock.html` 全文和語音;三頁學習卡之間的互相連結(筆記站導航)不受限。 If the problem has **two implementations**, the mock covers **both**. The mock's code boxes use the **same LeetCode layout** as `code.html` (see *C++ code layout* below) — paste, never re-indent by hand. Problems built before this change still carry a `mock.png` + 🎤 link — when touching one, transcribe it into `mock.html` and delete the PNG.
 
    **`mock.script.json` — 廣播劇改編, not a transcript reading:**
    ```json
@@ -205,7 +192,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    ```bash
    python3 scripts/make_mock_audio.py topics/<NN>-<slug>/problems/<pXXX>
    ```
-   edge-tts per turn → 0.45 s gaps → ffmpeg concat → `mock.mp3`, cue offsets written into `mock.html`. Voices: **two different people drawn from the Plus-grade Microsoft multilingual pool** (Andrew / Ava / Brian / Emma — the natural ones; same family NaturalReaders sells as Plus Voices), seeded by the problem number: stable across re-runs, roles not gender-fixed, speakers always differ. Don't add the older single-language voices (Guy/Jenny/Aria/Christopher…) back — noticeably more robotic. Needs `speech.platform.bing.com` reachable (honors `HTTPS_PROXY`); if synthesis is blocked, ship the other three files and say so — **never commit a silent or partial mp3**.
+   edge-tts per turn → 0.45 s gaps → ffmpeg concat → `mock.mp3`, cue offsets written into `mock.html`. **雲端 sandbox 連不到語音服務(WebSocket 過不了 proxy)**:只跑 `--check`,mp3 交給使用者在本機產生(見 *Wall-clock discipline*)。 Voices: **two different people drawn from the Plus-grade Microsoft multilingual pool** (Andrew / Ava / Brian / Emma — the natural ones; same family NaturalReaders sells as Plus Voices), seeded by the problem number: stable across re-runs, roles not gender-fixed, speakers always differ. Don't add the older single-language voices (Guy/Jenny/Aria/Christopher…) back — noticeably more robotic. Needs `speech.platform.bing.com` reachable; if synthesis is blocked, ship `mock.html` + `mock.script.json` and say so — **never commit a silent or partial mp3**.
 
    **Spot-check (mandatory):** listen to the first ~20 s and one code-explanation turn; the script prints total duration (expect ~6–8 min); click two turns in `mock.html` and confirm the seek lands on the right sentence.
 
@@ -217,7 +204,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    <audio controls preload="metadata" src="mock.mp3" style="width:100%;margin-top:6px;"></audio>
    ```
 
-8. **🧹 MANDATORY: PHASE D 版面抽查 PASS → auto-fix code layout, then flip status.** A fresh subagent that didn't build the pages renders all of them (two widths, details opened, animation mid-step) and eyeballs every screenshot for 跑版 — see PHASE D. All PASS is the precondition for everything below.
+8. **🧹 MANDATORY: PHASE D PASS → auto-fix code layout, then flip status.**
    ```bash
    python3 scripts/format_code.py            # fixes indentation of every <pre class="sc-code"> / <pre class="tcode">
    python3 scripts/format_code.py --check    # must end with "0 block(s) need fixing, 0 skipped"
@@ -230,7 +217,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    ```
    (e.g. `feat(01/P1): Two Sum — one-pass hash map`)
 
-10. **🚀 Push right away — no need to ask(前提:PHASE D PASS).** 使用者回報問題後的修正也一樣:修完先開 fresh subagent review 改到的頁面,PASS 才 commit + push,不可以「先推再說」。 As soon as the commit is made, `git push origin HEAD` (use `git -c push.negotiate=true push` from a shallow clone). One problem = one commit = one push; when the user queues several problems, push each one as it lands so finished work is never stuck local. If the push is refused (403 / repo not attached to the session), attach the repo to the session first if a tool for that exists; otherwise fall back to sending the changed files with their repo paths (or a `git format-patch -1`), never ask for tokens.
+10. **🚀 Push right away — no need to ask**, once every item of the **🔒 Push 前檢查清單** below is done. `git push origin HEAD` (`git -c push.negotiate=true push` from a shallow clone). One problem = one commit = one push. If the push is refused (403 / repo not attached to the session), attach the repo to the session first if a tool for that exists; otherwise send the changed files with their repo paths (or a `git format-patch -1`), never ask for tokens.
 
 ### 🔒 Push 前檢查清單(每一次 push 都要全部打勾,使用者要求「push 前要確認清楚」)
 
@@ -239,6 +226,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
 1. **審查的是最後一版。** 最近一次 fresh subagent PHASE D 的 PASS,必須是在**最後一次修改之後**跑的。PASS 之後又改了任何字、任何 CSS,就要再開一個新的 subagent 審查改到的頁面(以及共用 CSS 會影響到的其他頁面,例如改 `pitfall-card.css` 要連 p1049 一起看)。
 2. **機械檢查全過:**
    - `python3 scripts/check_classes.py <這次改到的每一頁>` → `0 page(s) with undefined classes`
+   - `python3 scripts/qa_measure.py <題目資料夾>` → `全部 PASS`
    - `python3 scripts/format_code.py --check` → `0 block(s) need fixing, 0 skipped`
    - 頁面上所有數字都能在 PHASE A 事實清單裡找到;找不到的數字要嘛刪掉,要嘛先回去驗證。
 3. **看 diff:** `git status --short` 和 `git diff --stat` 只能有這次要改的檔案(不能夾帶暫存檔、截圖、/tmp 腳本);`git diff` 快速掃過一遍,確認沒有誤刪段落。
@@ -326,11 +314,11 @@ This theme **replaces the 620px floor + horizontal scroll rule** for its canvase
 
 ### Verification (PHASE B1 + PHASE D, both mandatory for this theme)
 
-Render in headless Chromium at **1280, 940, 720, 690, 600, 481, 390, 360, 320**, every step, plus a numeric sweep from 320 to 1300 in 10px steps, and real phone viewports (390×844, 360×800, 320×568) with the label scrolled to the top. Hook `fillText`/`fill`/`stroke` with `add_init_script` to log bounding boxes, and measure rather than eyeball. When Google Fonts can't be reached (cloud sandbox), install `@fontsource/lxgw-wenkai-tc` via npm, copy `files/*-400-normal.woff2` next to the test page, and link a rewritten `400.css`.
+B1 renders in headless Chromium at **1280, 940, 720, 690, 600, 481, 390, 360, 320**, every step, plus real phone viewports (390×844, 360×800, 320×568) with the label scrolled to the top. The **width sweep** (320 → 1300, 10px steps, plus 481 / 520 where breakpoints meet) runs only on **two steps**: step 0 and the step with the longest label — `layout(w)` depends only on the width, so the other steps add nothing there. (P1032's full every-step sweep took most of B1's 31 minutes.) Hook `fillText`/`fill`/`stroke` with `add_init_script` to log bounding boxes, and measure rather than eyeball. Fonts in the cloud sandbox: see `scripts/qa_measure.py` (local `@fontsource/lxgw-wenkai-tc` served through request routing, so the font is there before the animation locks its label height).
 
-Pass = document `scrollWidth` ≤ viewport+5 (also sweep 481 and 520, where breakpoints meet) and no cvwrap overflow · nothing within 6px of the canvas side edges · no text gaps < 8px · constant canvas and label height per width · 4 buttons on one row · no tofu · every step differs · pills match the label · final answer correct.
+Pass = document `scrollWidth` ≤ viewport+5 (or ≤ the canonical P1001 page at the same width) and no cvwrap overflow · nothing within 6px of the canvas side edges · no text gaps < 8px · constant canvas and label height per width · 4 buttons on one row · no tofu · every step differs · pills match the label · final answer correct.
 
-The PHASE D reviewer must be a fresh agent. Use the prompt in `.claude/skills/neetcode-notes/references/gridpaper-qa-prompt.md`, and loop fix → re-verify until it PASSes. The P1001 build took seven fresh-reviewer rounds before the layout was clean (11 → 8 → 2 → clarity-only → 1 high → sub-pixel only). Mid-width label jumps, phone canvas height, a pill label touching its border at exactly 600px, and a 0.4px ring overlap at 320px were each caught only because the reviewer measured every step and swept widths.
+PHASE D: the full grid-paper QA (prompt in `.claude/skills/neetcode-notes/references/gridpaper-qa-prompt.md`) is re-run by a fresh agent **only when the JS changed after B1's report**; otherwise PHASE D reuses B1's measured table and spot-checks one mid-step at 940 and 390 (see PHASE D scope). Loop fix → re-verify until it PASSes. The P1001 build took seven fresh-reviewer rounds before the layout was clean; mid-width label jumps, phone canvas height, a pill label touching its border at exactly 600px, and a 0.4px ring overlap at 320px were each caught only because every step was measured — which B1 now does once.
 
 ## Three sub-page contracts
 
@@ -420,7 +408,7 @@ Pager: PREV → `index.html` / NEXT → `review.html`.
 - 每題(或每組填空)後面放 `<details class="ep-ans"><summary>解答與說明</summary><div class="ep-ans__body">…</div></details>`;交卷前隱藏,交卷後全部展開。解答第一句是粗體(紅)答案,接著理由;除錯題要附最小反例和 A2 的「失敗筆數 / 總組數」。
 - 填空 `data-ans` 用 `|` 列可接受的寫法(比對前去空白、轉小寫、全形轉半形、× → *);開放寫法用 `data-re`,並用 `data-show` 給批改時顯示的正解。
 - `<div class="ep-note">` 說明「自動批改 80 分,問答題 20 分自評」;`.ep-foot` 放 `.ep-err`、`.ep-btn--redo`「重寫一次」、`.ep-btn--sub`「交卷 ↗」。
-- **動畫觀察題** · `.ep-viz` 虛線圓角卡:`.ep-viz__ttl` → `.ep-viz__cvwrap > canvas#ep-viz-canvas` → `.ep-viz__ctl`(`#ep-viz-reset/prev/play/next` + `#ep-viz-step`)→ `#ep-viz-label`。JS 寫在 `assets/js/viz/<pid>-exam.js`,**用 `_gridpaper.js` 的 GP 工具**(手寫字、圓角格子、紅底線小標題),canvas 透明疊在白底上;邏輯寬 500,依寬度等比縮放(手機 `min-width:460px` 橫向捲動)。配色:目前處理 紅(`redBg` + 紅粗框)、在資料結構裡 藍(`blueBg`/`blue`)、這一步剛填入 黃(`marker`)、還沒填 虛線 + `·`。說明區第一行 `.cue`(紅底線),結果用 `<mark>`。steps[] 由 JS 跑使用者的解法產生,範例和 PHASE A 的 Trace 相同。
+- **動畫觀察題** · `.ep-viz` 虛線圓角卡:`.ep-viz__ttl` → `.ep-viz__cvwrap > canvas#ep-viz-canvas` → `.ep-viz__ctl`(`#ep-viz-reset/prev/play/next` + `#ep-viz-step`)→ `#ep-viz-label`。JS 寫在 `assets/js/viz/<pid>-exam.js`,**用 `_gridpaper.js` 的 GP 工具**(手寫字、圓角格子、紅底線小標題),canvas 透明疊在白底上;邏輯寬 500,依寬度等比縮放(手機 `min-width:460px` 橫向捲動,照 P739;HTML 裡的 canvas **不要**加 `style="min-width:0"` —— 只有 JS 自己寫了窄版排版的題目才能加,例如 P1001。審查時這是預期行為,不算問題)。配色:目前處理 紅(`redBg` + 紅粗框)、在資料結構裡 藍(`blueBg`/`blue`)、這一步剛填入 黃(`marker`)、還沒填 虛線 + `·`。說明區第一行 `.cue`(紅底線),結果用 `<mark>`。steps[] 由 JS 跑使用者的解法產生,範例和 PHASE A 的 Trace 相同。
 - Scripts at the end of `<body>`:`_gridpaper.js` → `<pid>-exam.js` → `exam-paper.js`。`<head>` 的 Google Fonts 要加 `LXGW+WenKai+TC:wght@400;700`,並在 `study-card.css` 之後載入 `exam-paper.css`。
 - PHASE D:review 頁要拍兩次 —— 交卷前(動畫按 Next 幾步)和**故意答錯幾題後交卷**(檢查 ✓/✗、得分、展開的解答)。
 
@@ -428,23 +416,9 @@ Pager: PREV → `code.html` / NEXT → `../../index.html` ("↑ 回 <NN> 分類"
 
 > 舊版考卷(`.xp-strip` + `.xq` 題卡 + PART A/B/C)仍留在其他題目上;只有新做的題目用段考卷版。使用者要求時才轉換舊題,轉換時題目要重新出(動畫、填充、除錯),不能只換 CSS。
 
-## Required `<head>` includes per page (study-card variant)
+## Required `<head>` includes per page
 
-```html
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
-
-<link rel="stylesheet" href="../../../../assets/css/study-card.css" />
-```
-
-`<body class="study-card">` and you're done. **Do NOT load** `tokens.css`, `base.css`, `components.css`, `problem.css`, or any Prism script. Code highlighting is via manual `<span class="k/t/f/s/n/c/p">` token spans.
-
-Animation pages add at the bottom of `<body>`:
-
-```html
-<script src="../../../../assets/js/viz/<pid>-<algo>.js"></script>
-```
+Copy the `<head>` of the matching canonical page (`topics/01-arrays-hashing/problems/p1001/`) and change only the title. Base: Google Fonts (Noto Sans TC / Noto Serif TC / JetBrains Mono) + `../../../../assets/css/study-card.css`, `<body class="study-card">`. Extras per page: `index.html` adds LXGW WenKai TC + `viz-gridpaper.css` and, at the end of `<body>`, `_gridpaper.js` then `<pid>-<algo>.js` (theme *Markup*); `code.html` adds `pitfall-card.css`; `review.html` adds LXGW WenKai TC + `exam-paper.css` and the three scripts in PAGE 3. **Do NOT load** `tokens.css`, `base.css`, `components.css`, `problem.css`, or any Prism script — code is highlighted with manual `<span class="k/t/f/s/n/c/p">` token spans.
 
 ## C++ code layout — LeetCode editor style, automatic (user's preference)
 
@@ -497,12 +471,8 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 3. **Don't cram — leave ≥12px between any two text/graphics elements.** Mid markers, brackets, chips each need their own band. **Column/index headers must sit ≥12px clear of the value cells below them** (`cellTop = bandTop + ~30`) — a header baseline touching the number in a cell is the single most-reported layout bug. Stacked rows (`nums[]` over `dp[]`) need a full ~40px gap between rows, and enough canvas height to hold both (a 2-row array band + 2 lower bands ⇒ canvas ~340–360px, not 290). Row tags (`nums` / `dp`) sit vertically centered in the left margin, never on top of a cell.
 4. **Show *what changes per step*.** Each step changes something visible; merge steps that would render identical pixels.
 5. **Animation palette** — grid-paper animations use `GP.C` (theme section). Legacy canvases: (paper `#faf5e6`, cells `#ffffff` + ink border, left/upper tint `#e3edf5`, right/lower tint `#f6ead8`, active/answer **red `#cf3535`** (bg `#fbe1e1`, dark text `#992424`), good `#d9e8c7`, bad `#f0d4d4`, inactive `#cfcfcf`). Don't introduce new tints without reason. **The "current/active" accent is RED `#cf3535` and is labelled 紅 (one char) in legends — never coral/`#d96e4e`/珊瑚 (retired).** If a second red is needed (cycle/bridge/removed/hit), use a distinct dark-red `#a31d1d` labelled 深紅 so the two don't clash. The page CSS `--sc-coral` is also `#cf3535` (still named coral internally, but renders red).
-6. **Screenshot-verify, don't eyeball** (see Integration step 6). Clear horizontal bands is the layout that reliably passes.
-7. **Mobile is non-negotiable.** Grid-paper canvases: responsive `layout(w)`, no sideways scroll, verified down to 320px. Legacy canvases: wrap every canvas in `.sc-viz__cvwrap` and design against a 620px floor.
-   ```html
-   <div class="sc-viz__cvwrap"><canvas id="viz-canvas" class="sc-viz__canvas" style="height:NNNpx;"></canvas></div>
-   ```
-   Hardcoded pixel coords overflow phones; the wrapper (`overflow-x:auto`) + canvas `min-width:620px` + body `overflow-x:hidden` — all already in `study-card.css` — are what stop the page "爆掉". Never remove them, never emit a bare `<canvas>`. On wider screens the ResizeObserver `fit()` scales up. Verify a narrow width (≤720px), not just desktop.
+6. **Screenshot-verify, don't eyeball** — Integration step 6 / theme *Verification*. Clear horizontal bands is the layout that reliably passes.
+7. **Mobile is non-negotiable.** Grid-paper canvases: responsive `layout(w)`, no sideways scroll, verified down to 320px. Legacy canvases only: every canvas inside `<div class="sc-viz__cvwrap"><canvas id="viz-canvas" class="sc-viz__canvas" style="height:NNNpx;"></canvas></div>`, designed against the 620px floor; never remove `.sc-viz__cvwrap { overflow-x:auto }`, the canvas `min-width:620px` or body `overflow-x:hidden` (all in `study-card.css`), never emit a bare `<canvas>`.
 
 ## Common pitfalls (memorize)
 
@@ -510,22 +480,12 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 2. **No "Variants / 延伸題" section** — they belong in the 考卷 (一、單選題 的變形應用題).
 3. **New animations use the grid-paper theme** (transparent canvas over the card's CSS grid, rounded cells, handwritten labels) — not dark outlined cells.
 4. **Re-run the generator** after any change to `PROBLEMS` / `CHAPTERS` — sidebars desync silently otherwise.
-5. **Never ship unverified or mis-indented C++** (steps 4 & 8); no dead placeholder lines; `// OUTPUT` must match the verified binary.
-6. **SVG `<text>` cannot contain `<strong>`/HTML tags** — use `<tspan font-weight="700">`. Screenshot-check figures.
-7. **Animation geometry, mobile wrap and screenshot verification all live in Animation rules #2/#3/#6/#7** — 940 + 720 widths on a mid-step, no bare `<canvas>`, headers clear of cells. Re-read them before writing any viz JS.
-8. **`mock.script.json` entries and `mock.html` `.turn` blocks bind by index** — same count, same order. After any transcript edit re-run `make_mock_audio.py`; never hand-edit `window.MOCK_CUES`. Never commit an unheard mp3.
+5. **SVG `<text>` cannot contain `<strong>`/HTML tags** — use `<tspan font-weight="700">`. Screenshot-check figures.
+6. **`mock.script.json` entries and `mock.html` `.turn` blocks bind by index** — same count, same order. After any transcript edit re-run `make_mock_audio.py`; never hand-edit `window.MOCK_CUES`. Never commit an unheard mp3.
 
 ## Git workflow
 
-```bash
-python3 scripts/format_code.py
-python3 scripts/generate_chapters.py
-python3 scripts/build_rating_page.py
-git add -A
-git commit -m "feat(<NN>/P<num>): <Title> — <one-line summary>"
-```
-
-Scope prefixes: `feat(<NN>/P<num>)`, `fix(...)`, `style(...)`, `chore(...)`, `refactor(...)`. Push immediately after each problem's commit (Integration step 10) — the user does not need to ask.
+Order: steps 8 → 9 → 10 (format → generate → rating → commit → checklist → push). Stage the files by path (`git add scripts/generate_chapters.py rating.html topics/<NN>-<slug>/ assets/js/viz/<pid>-*.js`), never `git add -A`, so no screenshot or temp file slips in. Scope prefixes: `feat(<NN>/P<num>)`, `fix(...)`, `style(...)`, `chore(...)`, `refactor(...)`.
 
 ## When the user simply pastes problem text
 

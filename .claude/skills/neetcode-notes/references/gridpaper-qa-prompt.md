@@ -2,6 +2,8 @@
 
 Fill in the `<…>` parts. The agent must not be the one that built the animation.
 
+**When to use:** only when the animation JS changed after B1's measured report (see SKILL.md → PHASE D scope). Otherwise reuse B1's table and spot-check one mid-step at 940 and 390. Fonts / screenshots: use `scripts/qa_measure.py` (local LXGW WenKai TC via request routing; `--shots <dir>`), don't rebuild the harness.
+
 ---
 
 You are a layout QA reviewer. You did NOT build this page; find problems, don't approve by default. Do NOT edit any file — only read and render.
