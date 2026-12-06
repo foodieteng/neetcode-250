@@ -13,7 +13,11 @@
   3. review.html:先把所有 <details> 打開(等同交卷後),再量一次 scrollWidth
   4. 頁面上每一支方格主題動畫(.sc-viz--grid 裡的 <前綴>-canvas,例如 viz / vag 一般情況 / vae edge case):逐支逐步按 Next 走完,
      canvas 高度和 <前綴>-label 高度必須每步相同、.sc-viz__cvwrap 不可橫向溢出
-  5. 任何頁面:沒有 class 未定義的元件請另外跑 scripts/check_classes.py
+  5. code.html 陷阱卡:格子上方的編號文字彼此 ≥ 6px
+  6. review.html 段考卷:程式碼區在 ≥ 900px 不用橫向捲動、每行縮排是 4 的倍數、填空格放得下正解(短格)、
+     4 欄選項沒有折行(390px 以上)、動畫觀察題(ep-viz)的 canvas 高度每步相同;
+     說明區高度會變動只印「(提醒)」,不算 FAIL
+  7. 任何頁面:沒有 class 未定義的元件請另外跑 scripts/check_classes.py
 
 字型:Google Fonts 連不到時(雲端 sandbox),自動改用本機的 @fontsource/lxgw-wenkai-tc。
   找的順序:環境變數 NC_FONT_DIR(指向含 400.css 的資料夾)→ /tmp/fs/node_modules/@fontsource/lxgw-wenkai-tc
@@ -65,6 +69,36 @@ MEASURE_JS = r"""
       const tops = [...sc.children].map(e => Math.round(e.getBoundingClientRect().top));
       if (new Set(tops).size > 1) out.issues.push(`PITFALL ${n} 分數列換行了`);
     }
+  });
+  // 陷阱卡:格子上方的編號(.pk__idx)文字不可以互相貼在一起
+  document.querySelectorAll('.pk__cells').forEach(cells => {
+    const idx = [...cells.querySelectorAll('.pk__idx')].filter(e => e.textContent.trim());
+    for (let k = 1; k < idx.length; k++) {
+      const a = document.createRange(), b = document.createRange();
+      a.selectNodeContents(idx[k - 1]); b.selectNodeContents(idx[k]);
+      const gap = b.getBoundingClientRect().left - a.getBoundingClientRect().right;
+      if (gap < 6) { out.issues.push(`陷阱卡編號「${idx[k - 1].textContent}」「${idx[k].textContent}」只隔 ${gap.toFixed(1)}px(需 ≥ 6,改短一點)`); break; }
+    }
+  });
+  // 段考卷
+  document.querySelectorAll('.ep .ep-code').forEach(c => {
+    if (opts.w >= 900 && c.scrollWidth > c.clientWidth + 1) out.issues.push(`考卷程式碼在 ${opts.w}px 要橫向捲動 ${c.scrollWidth}/${c.clientWidth}(行尾被遮住,把最長的行改短)`);
+    const bad = c.textContent.split('\n').map(l => l.match(/^(\d+)( *)\S/)).filter(m => m && m[2].length % 4 !== 0).map(m => m[1]);
+    if (bad.length) out.issues.push(`考卷程式碼第 ${bad.join('、')} 行的縮排不是 4 的倍數(兩位數行號後面也要保留完整縮排)`);
+  });
+  document.querySelectorAll('.ep input.bl:not(.l):not(.xl)').forEach(inp => {      // 長格(.l / .xl)在手機會縮窄、可在格內捲動,不檢查
+    const want = inp.dataset.show || (inp.dataset.ans || '').split('|')[0];
+    if (!want) return;
+    const keep = inp.value; inp.value = want;
+    if (inp.scrollWidth > inp.clientWidth + 1) out.issues.push(`填空格太窄,正解「${want}」顯示不完(${inp.scrollWidth}/${inp.clientWidth})`);
+    inp.value = keep;
+  });
+  if (opts.w >= 390) document.querySelectorAll('.ep .ep-opts:not(.two):not(.three)').forEach(g => {
+    const wrapped = [...g.querySelectorAll('.ep-opt')].some(o => {
+      const r = document.createRange(); r.selectNodeContents(o);
+      return new Set([...r.getClientRects()].filter(x => x.width > 1).map(x => Math.round(x.top / 12))).size > 1;
+    });
+    if (wrapped) out.issues.push(`4 欄選項有選項折成兩行:「${g.textContent.trim().slice(0, 24)}…」(改用 .ep-opts two)`);
   });
   return out;
 }
@@ -149,6 +183,29 @@ def check_animation(page):
     return issues
 
 
+def check_exam_animation(page):
+    """段考卷的動畫觀察題(ep-viz):逐步走完,canvas 和說明區高度每步都要相同。"""
+    if not page.query_selector('#ep-viz-canvas') or not page.query_selector('#ep-viz-next'):
+        return []
+    m = re.search(r'/\s*(\d+)', page.inner_text('#ep-viz-step'))
+    total = int(m.group(1)) if m else 0
+    page.click('#ep-viz-reset')
+    hs, ls = set(), set()
+    for k in range(total + 1):
+        h = page.evaluate("""() => [Math.round(document.getElementById('ep-viz-canvas').getBoundingClientRect().height),
+                                    Math.round(document.getElementById('ep-viz-label').getBoundingClientRect().height)]""")
+        hs.add(h[0]); ls.add(h[1])
+        if k < total:
+            page.click('#ep-viz-next')
+    page.click('#ep-viz-reset')
+    issues = []
+    if len(hs) > 1:
+        issues.append(f'考卷動畫 canvas 高度會變動:{sorted(hs)}')
+    if len(ls) > 1:
+        issues.append(f'(提醒) 考卷動畫說明區高度會變動:{sorted(ls)}(fit() 裡呼叫 GP.lockLabel 就會固定;舊題沒有,所以不算 FAIL)')
+    return issues
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('problem_dir')
@@ -180,9 +237,10 @@ def main():
                 if name == 'review.html':
                     page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
                     page.wait_for_timeout(150)
-                r = page.evaluate(MEASURE_JS, {})
+                r = page.evaluate(MEASURE_JS, {'w': w})
                 issues = list(r['issues'])
                 issues += check_animation(page)
+                issues += check_exam_animation(page)
                 bsw = None
                 if base.exists() and base != path:
                     bp = open_page(browser, base, w, font_dir)
@@ -201,8 +259,9 @@ def main():
                             page.click(f'#{pf}-next')
                     page.screenshot(path=str(shots / f'{path.stem}_{w}.png'), full_page=True)
                 page.close()
-                tag = 'PASS' if not issues else 'FAIL'
-                fails += bool(issues)
+                hard = [i for i in issues if not i.startswith('(提醒)')]
+                tag = 'PASS' if not hard else 'FAIL'
+                fails += bool(hard)
                 extra = f'(範本 {bsw})' if bsw is not None else ''
                 print(f'{tag}  {name:12s} {w:5d}px  scrollWidth {r["sw"]}{extra}')
                 for i in issues:

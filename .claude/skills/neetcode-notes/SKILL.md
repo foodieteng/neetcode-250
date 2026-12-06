@@ -78,29 +78,33 @@ Runs first and blocks everything else, because every page quotes its numbers. Th
 
 | Agent | Owns |
 | --- | --- |
-| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) with **two instances — 一般情況 from `Trace(一般)` and edge case from `Trace(edge)`** (step 5 · 🎬), then run the screenshot loop itself (widths and sweep: theme section → *Verification*) and **keep iterating until the layout passes**. Hand it Integration steps 5–6 + the Animation rules verbatim. Return the JS path + the widths/steps it verified **with the measured table** — PHASE D reuses this report instead of re-running it (see PHASE D scope). |
-| **B2 · mock + 語音** | Write the transcript directly as `mock.html` (the `leetcode-mock-png` dialogue spec + dark template, no PNG render), write `mock.script.json`, run `python3 scripts/make_mock_audio.py <dir> --check` (offline prose-vs-script check) and, **only where speech synthesis is reachable** (see step 7), the full build → `mock.mp3`; screenshot-check 880 + 390. Hand it the fact sheet + the exact C++ + Integration step 7 verbatim. |
+| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) with **two instances — 一般情況 from `Trace(一般)` and edge case from `Trace(edge)`** (step 5 · 🎬). Verify with **`python3 scripts/qa_viz.py <題目資料夾> [--page <測試頁>]`** — do not write a new measuring script — and iterate until it prints `全部 PASS`; then look at 3–4 of its `--shots`. Hand it Integration steps 5–6 + the theme section + Animation rules. **預算 15 分鐘;量測範圍就是 `qa_viz.py` 的範圍,不要自己加寬度或步驟。** Return the JS path + the `qa_viz.py` table — PHASE D reuses it (see PHASE D scope). |
+| **B2 · mock + 語音** | Write the transcript directly as `mock.html` (the `leetcode-mock-png` dialogue spec + dark template, no PNG render), write `mock.script.json`, run `python3 scripts/make_mock_audio.py <dir> --check` (offline prose-vs-script check); the full build → `mock.mp3` only on a local machine (step 7 · Audio build); screenshot-check 880 + 390. Hand it the fact sheet + the exact C++ + Integration step 7 verbatim. |
 
-These two touch disjoint files and neither reads the other's output, so they parallelize cleanly.
+These two touch disjoint files and neither reads the other's output, so they parallelize cleanly. The main thread writes the three pages (PHASE C) **while B1 and B2 run** — it does not wait for them.
 
 ### PHASE C · 三頁與收尾(main thread, never delegated)
 
 Write `index.html` / `code.html` / `review.html` yourself, then flip status → `generate_chapters.py` → commit.
 
-### PHASE D · 版面抽查(1 agent, after C — blocks the commit **and every push**)
+### PHASE D · 版面抽查(fresh agent — blocks the commit **and every push**)
 
 > 🔒 **沒有 fresh subagent review PASS,就不准 push**(每一次 push 都算,包括小修;主線程自己截圖不算 review)。完整條件見 **🔒 Push 前檢查清單**。
 > 實際教訓(P1015):只量了溢出,沒發現第 2 節用了 CSS 沒定義的 `sc-ko__card`,整節變成純文字就上線;之後的修正又沒經過 review 就 push。
+
+**分兩段送審,不要等 B1(P1035:審查找到的 7 個問題都不在主動畫裡,卻等了 B1 才開始):**
+- **D-1 · `code.html` + `review.html` + `mock.html`:** 這三頁和 B2 一完成就送審,B1 還在跑也照送。
+- **D-2 · `index.html` + 動畫抽查:** B1 回報後送審。D-1 的修正輪可以併進這一輪。
 
 **送審前先跑機械檢查(主線程,幾秒鐘;審查者也要附上這兩個輸出):**
 ```bash
 python3 scripts/check_classes.py topics/<NN>-<slug>/problems/<pXXX>/*.html   # 必須 0
 python3 scripts/qa_measure.py topics/<NN>-<slug>/problems/<pXXX>              # 必須全部 PASS
 ```
-`qa_measure.py` 量的是過去審查最常抓到的問題:頁面 `scrollWidth` 不可超過 P1001 同名頁同寬度的值、`.pk__diff` 溢出、卡片內元素超出卡片、陷阱卡標籤離格子 < 12px、分數列換行、考卷展開解答後變寬、動畫 canvas／說明區高度每步不同或 cvwrap 溢出。**沒有全部 PASS 不要開審查 agent** —— P1032 的第 1、2 輪審查(共 25 分鐘)抓到的幾乎都是這些數字。字型備援寫在腳本開頭:雲端連不到 Google Fonts 時先 `npm install --prefix /tmp/fs @fontsource/lxgw-wenkai-tc`(或設 `NC_FONT_DIR`)。
+`qa_measure.py` 量的是過去審查最常抓到的問題(完整清單在腳本開頭):頁面寬度和 P1001 同名頁比、陷阱卡(diff 溢出、超出卡片、標籤和編號間距、分數列換行)、段考卷(展開解答後的寬度、程式碼區橫向捲動和縮排、填空格寬度、4 欄選項折行、動畫觀察題高度)、方格動畫每步的 canvas／說明區高度。**沒有全部 PASS 不要開審查 agent**;「(提醒)」開頭的項目不算 FAIL,但新題要順手修掉。字型備援寫在腳本開頭:雲端連不到 Google Fonts 時先 `npm install --prefix /tmp/fs @fontsource/lxgw-wenkai-tc`(或設 `NC_FONT_DIR`)。
 
 **審查範圍(避免重做):**
-- **第一輪 = 全面審查**,但動畫只在「B1 之後 JS 有改過」時才重跑完整的方格筆記本 QA;沒改過就引用 B1 的量測表,只在 940 和 390 各抽一個中間步驟看圖(一般和 edge 兩支都要抽)。P1032 同一支動畫被完整驗證了 4 次(B1 + 3 輪審查,每輪 351 張截圖),是那次最大的浪費。
+- **第一輪 = 全面審查**,但動畫只在「B1 之後 JS 有改過」時才重跑完整的方格筆記本 QA;沒改過就引用 B1 的 `qa_viz.py` 量測表,只在 940 和 390 各抽一個中間步驟看圖(一般和 edge 兩支都要抽)。考卷的 `<pid>-exam.js` 沒有人量過,審查者要在 940 和 390 逐步走一遍,確認每一步的標示和說明一致。
 - **修正輪 = 只驗「上一輪的問題清單 + 這次改到的檔案」**,再對改到的頁面跑一次 `qa_measure.py`。不要整套重做。
 - 審查者用 `qa_measure.py --shots <dir>` 產生截圖,不要每個 agent 重寫 Playwright 腳本和字型處理。
 
@@ -115,11 +119,13 @@ Main thread fixes every flagged issue and re-runs PHASE D (scoped, see above) un
 
 ### Wall-clock discipline(跑快一點)
 
-- **A 跑的同時,主線程先搭骨架。** 加 `PROBLEMS` 條目、鋪好三頁的 chrome(nav / mast / pageind / pager / summary-bar + 空 section)和 `mock.html` 外殼 — sheet 一到只剩填內容。
+- **雲端 session 一開始就把 repo 加進 session(push 權限)**,不要等第一次 push 被 403 擋下才加。
+- **A 跑的同時,主線程先搭骨架。** 加 `PROBLEMS` 條目、鋪好三頁的 chrome(nav / mast / pageind / pager / summary-bar + 空 section) — sheet 一到只剩填內容。
 - **每個 A agent 給預算:單項檢查 ≤ ~90 秒。** 空間大就用編譯過的 C++ 窮舉,不用 Python;尺寸取預算內跑得完的,回報實際測的組數。五個驗完的變體勝過十一個驗一半的。
-- **Sheet 一到,B1 + B2 在同一則訊息發出。** 語音合成已是 4 路並發(8 分鐘 mp3 約 1 分鐘)。
+- **Sheet 一到,B1 + B2 在同一則訊息發出**,主線程同時寫三頁。
 - **截圖同一個 session 抓完**:一個寬度開一次頁面,mid-step 和 final 在同一次裡抓,不要每張圖重啟瀏覽器。
-- **雲端 sandbox 不做 mp3。** 語音合成走 WebSocket,雲端的網路 proxy 不支援,試了也會失敗 —— 不要重試或繞路。直接交付 `mock.html` + `mock.script.json`(`make_mock_audio.py --check` 要過),在回報裡請使用者在本機跑 `python3 scripts/make_mock_audio.py <dir>` 再 push mp3。
+- **雲端 sandbox 不做 mp3**(step 7 · Audio build)。
+- **程式碼上色用腳本:** `python3 scripts/cpp_spans.py <file.cpp>` 輸出帶 `k/t/f/s/n/c/p` spans 的 HTML,貼進 `<pre class="sc-code">`(mock 的 code box 也用同一份)。貼完看一眼顏色。
 
 ### 🚫 Never parallelize these
 
@@ -168,7 +174,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
      - 只有很簡單的題目,edge case 也照做 —— 它通常正好是最容易寫錯的地方。舊題(單一 `viz-*` 動畫,例如 P1001)維持原樣,使用者要求時才補 edge case。
    - **📱 MOBILE (required)** — rules in the theme section (*Layout*) and Animation rules #7.
 
-6. **🟠 MANDATORY: screenshot-verify the animation layout before flipping to done** (B1 does it) — **both instances** (一般 + edge). Widths, sweep and pass criteria: theme section → *Verification*. Trust the rendered PNG and the measured boxes, never a `string.length`-based bbox stub (wrong for CJK). Anything clipped/overlapping/dead-zoned: fix the JS geometry per Animation rules #2–#3 and re-render.
+6. **🟠 MANDATORY: verify the animation layout before flipping to done** (B1 does it) — `python3 scripts/qa_viz.py <題目資料夾>` must print `全部 PASS` for **both instances**; pass criteria in theme section → *Verification*. Trust the measured boxes and the rendered PNG, never a `string.length`-based bbox stub (wrong for CJK). Anything clipped/overlapping/dead-zoned: fix the JS geometry per Animation rules #2–#3 and re-run.
 
 7. **🎧 MANDATORY: 有聲 mock interview.** (Delegate to PHASE B2, in parallel with B1.) Every problem ships three mock files in `topics/<NN>-<slug>/problems/<pXXX>/` — no PNG; `mock.html` *is* the transcript:
 
@@ -205,9 +211,9 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
    ```bash
    python3 scripts/make_mock_audio.py topics/<NN>-<slug>/problems/<pXXX>
    ```
-   edge-tts per turn → 0.45 s gaps → ffmpeg concat → `mock.mp3`, cue offsets written into `mock.html`. **雲端 sandbox 連不到語音服務(WebSocket 過不了 proxy)**:只跑 `--check`,mp3 交給使用者在本機產生(見 *Wall-clock discipline*)。 Voices: **two different people drawn from the Plus-grade Microsoft multilingual pool** (Andrew / Ava / Brian / Emma — the natural ones; same family NaturalReaders sells as Plus Voices), seeded by the problem number: stable across re-runs, roles not gender-fixed, speakers always differ. Don't add the older single-language voices (Guy/Jenny/Aria/Christopher…) back — noticeably more robotic. Needs `speech.platform.bing.com` reachable; if synthesis is blocked, ship `mock.html` + `mock.script.json` and say so — **never commit a silent or partial mp3**.
+   edge-tts per turn → 0.45 s gaps → ffmpeg concat → `mock.mp3`, cue offsets written into `mock.html`. **雲端 sandbox 不做 mp3:** 語音合成走 WebSocket,雲端的網路 proxy 不支援,試了也會失敗 —— 不要重試或繞路。只跑 `--check`,交付 `mock.html` + `mock.script.json`,在回報裡請使用者在本機跑上面那行再 push mp3。 Voices: **two different people drawn from the Plus-grade Microsoft multilingual pool** (Andrew / Ava / Brian / Emma — the natural ones; same family NaturalReaders sells as Plus Voices), seeded by the problem number: stable across re-runs, roles not gender-fixed, speakers always differ. Don't add the older single-language voices (Guy/Jenny/Aria/Christopher…) back — noticeably more robotic. **Never commit a silent or partial mp3.**
 
-   **Spot-check (mandatory):** listen to the first ~20 s and one code-explanation turn; the script prints total duration (expect ~6–8 min); click two turns in `mock.html` and confirm the seek lands on the right sentence.
+   **Spot-check (mandatory, 本機產生 mp3 時):** listen to the first ~20 s and one code-explanation turn; the script prints total duration (expect ~6–8 min); click two turns in `mock.html` and confirm the seek lands on the right sentence.
 
    Link it from `code.html` right after the code window:
    ```html
@@ -333,15 +339,21 @@ This theme **replaces the 620px floor + horizontal scroll rule** for its canvase
 
 ### Verification (PHASE B1 + PHASE D, both mandatory for this theme)
 
-B1 verifies **both instances (一般 + edge)** — they share `layout(w)` but have different inputs, so the widest pill row and the tallest label differ. It renders in headless Chromium at **1280, 940, 720, 690, 600, 481, 390, 360, 320**, every step, plus real phone viewports (390×844, 360×800, 320×568) with the label scrolled to the top. The **width sweep** (320 → 1300, 10px steps, plus 481 / 520 where breakpoints meet) runs only on **two steps**: step 0 and the step with the longest label — `layout(w)` depends only on the width, so the other steps add nothing there. (P1032's full every-step sweep took most of B1's 31 minutes.) Hook `fillText`/`fill`/`stroke` with `add_init_script` to log bounding boxes, and measure rather than eyeball. Fonts in the cloud sandbox: see `scripts/qa_measure.py` (local `@fontsource/lxgw-wenkai-tc` served through request routing, so the font is there before the animation locks its label height).
+B1 runs **`python3 scripts/qa_viz.py <題目資料夾>`** (`--page <html>` 可以量自己的測試頁;`--shots <dir>` 存截圖;`--mode main|phones|sweep` 單跑一段)。它量頁面上每一支 `.sc-viz--grid` 動畫,**一般 + edge 兩支都量** — 兩支共用 `layout(w)` 但輸入不同,最寬的 pill 列和最高的說明不一樣:
 
-Pass = document `scrollWidth` ≤ viewport+5 (or ≤ the canonical P1001 page at the same width) and no cvwrap overflow · nothing within 6px of the canvas side edges · no text gaps < 8px · constant canvas and label height per width · 4 buttons on one row · no tofu · every step differs · pills match the label · final answer correct.
+- **main** — 1280, 940, 720, 690, 600, 481, 390, 360, 320,每一步。
+- **phones** — 390×844, 360×800, 320×568,說明區捲到最上面,控制列要在畫面內。
+- **sweep** — 320 → 1300 每 10px(加 481 / 520),只跑第 0 步和說明最長的一步(`layout(w)` 只跟寬度有關)。
 
-PHASE D: the full grid-paper QA (prompt in `.claude/skills/neetcode-notes/references/gridpaper-qa-prompt.md`) is re-run by a fresh agent **only when the JS changed after B1's report**; otherwise PHASE D reuses B1's measured table and spot-checks one mid-step at 940 and 390 (see PHASE D scope). Loop fix → re-verify until it PASSes. The P1001 build took seven fresh-reviewer rounds before the layout was clean; mid-width label jumps, phone canvas height, a pill label touching its border at exactly 600px, and a 0.4px ring overlap at 320px were each caught only because every step was measured — which B1 now does once.
+腳本 hook `fillText`/`fill`/`stroke` 取得邊界框,用量的、不用看的。P1035 兩支動畫全部跑完約 2 分鐘。
+
+Pass(腳本檢查)= 動畫卡片不超出畫面、no cvwrap overflow · nothing within 6px of the canvas side edges · no text gaps < 8px · constant canvas and label height per width · 4 buttons on one row · no tofu · every step differs。**B1 自己確認(每題不同,腳本不檢查):** pills match the label · final answer correct · 看 3–4 張截圖,加上腳本印出的「(提醒)」項目。整頁的 `scrollWidth` 由 `qa_measure.py` 和 P1001 比。
+
+PHASE D: the full grid-paper QA (prompt in `.claude/skills/neetcode-notes/references/gridpaper-qa-prompt.md`) is re-run by a fresh agent **only when the JS changed after B1's report**; otherwise PHASE D reuses B1's `qa_viz.py` table and spot-checks one mid-step at 940 and 390 (see PHASE D scope). Loop fix → re-verify until it PASSes.
 
 ## Three sub-page contracts
 
-All three pages use `assets/css/study-card.css` and `<body class="study-card">`. Inline `code` on all three pages is the flat printed-ink style — write plain `<code>…</code>`, then run `python3 scripts/code_tokens.py <the three pages>`: it wraps standalone numbers in `<span class="nm">` and keywords in `<span class="kw2">`, never splits a token (`2n`, `0x1F`, `1e9`, `dp2` stay plain), skips `<pre>`/`.sc-trace`, and is idempotent. Don't hand-wrap. Each page has:
+All three pages use `assets/css/study-card.css` and `<body class="study-card">`. Inline `code` on all three pages is the flat printed-ink style — write plain `<code>…</code>`, then run `python3 scripts/code_tokens.py <the three pages>`: it wraps standalone numbers in `<span class="nm">` and keywords in `<span class="kw2">`, never splits a token (`2n`, `0x1F`, `1e9`, `dp2` stay plain), skips `<pre>`/`.sc-trace`, and is idempotent. Don't hand-wrap. 行內 `<code>` 不換行,所以**一個 `<code>` 最多約 24 個字元**:長算式從等號拆成兩個(`<code>dp[i][j]</code> = <code>max(…)</code>`),否則手機上整頁會被撐寬。 Each page has:
 - Top nav strip `.sc-topnav` (Home / <NN> category / P<num>  ·  原題 LeetCode link)
 - Masthead `.sc-mast` (chip "學習卡 · STUDY CARD" + title + subtitle "// <page name>" + difficulty/meta row)
 - Page indicator `.sc-pageind` (`PAGE N / 3 · <NAME>` with 3 dots, current is `is-active`)
@@ -397,6 +409,7 @@ Pager: PREV disabled / NEXT → `code.html`.
    - **最多 3 張卡**,只挑真的會寫錯、而且反例夠小、畫得出來的陷阱。其他的一律進 `.pk-aside`,不做表格。
    - 反例、錯誤版本得到的值、正解、格子內容,**全部來自 PHASE A2 的 fact sheet**(最小反例 + 錯誤版本實際輸出)。卡上寫「最小反例」時必須是窮舉出來的最小;不是最小就只寫「反例」。
    - 寫法和其他節一致:變數、陣列、算式一律 `<code>`,code 裡的數字包 `.nm`;強調用 `<strong>`,**不要 `<mark>`**;顏色只用 `--sc-fail` / `--sc-pass` / `--sc-ink*`,不要新增別的藍色。
+   - **長度(390px 放得下):** `.pk__del` / `.pk__add` 每行程式碼最多約 30 個字元 —— 只寫出錯的那個運算式,不要整行宣告;格子上方的 `.pk__idx` 最多 3 個字元(`j=0`、`0,0`),不要寫 `dp[0]` 或 `[0][0]`。
    - 中文詞和短算式不可以被拆到兩行:用 `<span class="pk__nw">` 包住(`target = 2`、「子集和 DP」這類)。380px 以下 `.pk__diff` 會自動換行並縮排,不用另外處理。
    - PHASE D 必量:940 / 390 / 360 / 320 寬,`.pk__diff` scrollWidth ≤ clientWidth、元素不超出卡片內容區、三張卡分數列各在同一行、格子編號對齊格子、陷阱卡和 `.sc-formula` 並排看起來是同一套風格。
 
@@ -429,6 +442,8 @@ Pager: PREV → `index.html` / NEXT → `review.html`.
 - `<div class="ep-note">` 說明「自動批改 80 分,問答題 20 分自評」;`.ep-foot` 放 `.ep-err`、`.ep-btn--redo`「重寫一次」、`.ep-btn--sub`「交卷 ↗」。
 - **動畫觀察題** · `.ep-viz` 虛線圓角卡:`.ep-viz__ttl` → `.ep-viz__cvwrap > canvas#ep-viz-canvas` → `.ep-viz__ctl`(`#ep-viz-reset/prev/play/next` + `#ep-viz-step`)→ `#ep-viz-label`。JS 寫在 `assets/js/viz/<pid>-exam.js`,**用 `_gridpaper.js` 的 GP 工具**(手寫字、圓角格子、紅底線小標題),canvas 透明疊在白底上;邏輯寬 500,依寬度等比縮放(手機 `min-width:460px` 橫向捲動,照 P739;HTML 裡的 canvas **不要**加 `style="min-width:0"` —— 只有 JS 自己寫了窄版排版的題目才能加,例如 P1001。審查時這是預期行為,不算問題)。配色:目前處理 紅(`redBg` + 紅粗框)、在資料結構裡 藍(`blueBg`/`blue`)、這一步剛填入 黃(`marker`)、還沒填 虛線 + `·`。說明區第一行 `.cue`(紅底線),結果用 `<mark>`。steps[] 由 JS 跑使用者的解法產生,範例和 PHASE A 的 Trace 相同。
 - Scripts at the end of `<body>`:`_gridpaper.js` → `<pid>-exam.js` → `exam-paper.js`。`<head>` 的 Google Fonts 要加 `LXGW+WenKai+TC:wght@400;700`,並在 `study-card.css` 之後載入 `exam-paper.css`。
+- **考卷動畫和程式碼的三個固定寫法(`qa_measure.py` 會量):** ① `fit()` 裡呼叫 `GP.lockLabel(lab, steps.map(…))`,說明區高度才不會每步跳動;② `.ep-code` 最長的一行在 940px 不可以要橫向捲動(約 70 個字元以內,太長就用 `const auto&` 之類的寫法改短);③ 行號 `<i>N</i>` 是固定寬度,**兩位數行號後面的縮排空格不要少打**,每行縮排都是 4 的倍數。圖例說的顏色要和每一步真的標的格子一致(例:「綠 = 答案從這裡來」就只能標真正被取用的那個值)。
+- 選項有任何一個超過約 8 個字元就用 `.ep-opts two`;放正解超過 5 個字元的短填空格加 `style="width:84px;"`。
 - PHASE D:review 頁要拍兩次 —— 交卷前(動畫按 Next 幾步)和**故意答錯幾題後交卷**(檢查 ✓/✗、得分、展開的解答)。
 
 Pager: PREV → `code.html` / NEXT → `../../index.html` ("↑ 回 <NN> 分類").
