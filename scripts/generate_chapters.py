@@ -373,6 +373,9 @@ RATING_NOTES = {
     '12': [
         ('p1192','Critical Connections in a Network (Tarjan 求橋)',                  'critical-connections-in-a-network',                               'hard','done'),
     ],
+    '13': [
+        ('p1043','Partition Array for Maximum Sum',              'partition-array-for-maximum-sum',              'med', 'done'),
+    ],
     '14': [
         ('p1035','Uncrossed Lines',                              'uncrossed-lines',                              'med', 'done'),
     ],

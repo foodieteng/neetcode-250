@@ -1,0 +1,62 @@
+[
+  {
+    "v": "iv",
+    "text": "You get an integer array, arr, and an integer k. Cut the array into parts that sit next to each other, and each part can be at most k long. After you cut, every number in a part turns into the biggest number of that part. Return the largest sum the array can have after this."
+  },
+  {
+    "v": "cd",
+    "text": "Thanks. Before I dive in, I'd like to clarify a few things. Can a part be shorter than k, or must it be exactly k? Can the values be zero? And are there any constraints on the input size?"
+  },
+  {
+    "v": "iv",
+    "text": "Any length from one to k is fine. The array has one to five hundred numbers, each between zero and ten to the ninth, and k is between one and n. The answer is promised to fit in a thirty-two-bit int."
+  },
+  {
+    "v": "cd",
+    "text": "Just to make sure I'm understanding this correctly — a part is worth its max times its length. So I want big numbers to cover as many spots as they can. And the last part always ends at the last element, with a length from one to k. Let me run through the example. The array is one, fifteen, seven, nine, two, five, ten, with k equal to three. The best cut is one, fifteen, seven, worth forty-five. Then nine alone, worth nine. Then two, five, ten, worth thirty. That's eighty-four."
+  },
+  {
+    "v": "cd",
+    "text": "Hmm, let me think about this for a sec. A naive approach would be to try every way to cut. There are n minus one gaps, and each gap is cut or not, so that's two to the n minus one ways. With n up to five hundred, that never finishes. This problem reminds me of a prefix DP where I choose the last piece. It fits here for two reasons. Once I fix the last part, what's left is just a shorter prefix. And how I cut that prefix does not change what the last part is worth. So the best answer for a prefix is built from best answers for shorter prefixes."
+  },
+  {
+    "v": "cd",
+    "text": "Here's the plan. One: make a table with one slot per prefix, n plus one zeros. Two: for each i, try every length L for the last part, from one up to the smaller of k and i. The candidate is dp of i minus L, plus the part's max times L. Three: return dp of n. Here, I'm using dp of i to keep track of the best sum for the first i numbers. One thing worth flagging — the length is at most k, not exactly k. So I try every length in that range. There's a trade-off here. Rescanning each part for its max costs an extra factor of k. If L grows from small to big, the part gains one number at a time, so the max comes for free. Does this approach sound good, or would you rather I think of another way?"
+  },
+  {
+    "v": "iv",
+    "text": "Sounds good. Go ahead."
+  },
+  {
+    "v": "cd",
+    "text": "Alright, let me code this up. I'll think out loud as I go. For each i, the inner loop tries L from one, and stops at k or at i, whichever comes first. The max resets to zero for every new i. Each step looks at one new number and keeps the best candidate. One thing worth flagging — that new number is at i minus L. The last part covers i minus L up to i minus one, so i minus L is the number just added on its left. If I wrote L minus one instead, zero, one with k equal to one would return zero, but the answer is one."
+  },
+  {
+    "v": "iv",
+    "text": "What if you only tried L equal to one and L equal to k?"
+  },
+  {
+    "v": "cd",
+    "text": "Then I miss the lengths in between, and those can win. Take zero, one, one, zero with k equal to three. Trying only one and three gives three, but the right answer is four. You put the two ones in one part of length two, and they cover the zeros on both sides."
+  },
+  {
+    "v": "cd",
+    "text": "Let's dry-run the code with an example. One, fifteen, seven, nine, two, five, ten, with k equal to three. I expect eighty-four. The step that decides it is i equal to seven. Ending with a part of length one gives eighty-two, length two gives eighty-three, and length three gives fifty-four plus ten times three, which is eighty-four. Length three wins, so the ten covers two and five as well. Walking back from there gives the same cut as before. The answer is eighty-four."
+  },
+  {
+    "v": "cd",
+    "text": "Let's also test with corner cases. With k equal to one, every part is a single number, so one, fifteen, seven, nine, two gives its plain sum, thirty-four. With k equal to n, one part can cover it all, so the same array gives fifteen times five, seventy-five. A single number, seven, gives seven. And all zeros gives zero."
+  },
+  {
+    "v": "cd",
+    "text": "Let me think about complexity here. The time complexity is n times k. Each i tries at most k lengths, with constant work each. The space complexity is linear, just n plus one ints. In the worst-case scenario, n and k are both five hundred. The inner loop runs one hundred twenty-five thousand, two hundred fifty times, and a thousand runs averaged zero point zero nine one milliseconds."
+  },
+  {
+    "v": "cd",
+    "text": "Oh, one more thing — why int is enough. Every value is zero or more, so every candidate is at most the final answer. The answer is promised to fit, so nothing on the way can overflow. The tightest test gets two billion, one hundred forty-seven million, four hundred eighty-three thousand, five hundred, which is just one hundred forty-seven below the int limit. If the input broke that promise, I would switch to long long."
+  },
+  {
+    "v": "iv",
+    "text": "Nicely done. Three things stood out. You fixed the last part and tried every length up to k, not just one and k. You grew the part one number at a time, so the max came for free. And you explained why int is safe, from the values being zero or more. For the record, the code matched a brute force on two hundred thirty thousand, nine hundred forty-eight cases, with zero mismatches. Good work."
+  }
+]
