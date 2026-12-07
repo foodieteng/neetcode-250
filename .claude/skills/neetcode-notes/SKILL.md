@@ -80,7 +80,7 @@ Runs first and blocks everything else, because every page quotes its numbers. Th
 
 | Agent | Owns |
 | --- | --- |
-| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) with **two instances — 一般情況 from `Trace(一般)` and edge case from `Trace(edge)`** (step 5 · 🎬). Verify with **`python3 scripts/qa_viz.py <題目資料夾> [--page <測試頁>]`** — do not write a new measuring script — and iterate until it prints `全部 PASS`; then look at 3–4 of its `--shots`. Hand it Integration steps 5–6 + the theme section + Animation rules. **預算 15 分鐘;量測範圍就是 `qa_viz.py` 的範圍,不要自己加寬度或步驟。** Return the JS path + the `qa_viz.py` table — PHASE D reuses it (see PHASE D scope). |
+| **B1 · 動畫** | Write `assets/js/viz/<pid>-<algo>.js` (grid-paper theme, from `p1001-illumination.js`) with **two instances — 一般情況 from `Trace(一般)` and edge case from `Trace(edge)`** (step 5 · 🎬). Verify with **`python3 scripts/qa_viz.py <題目資料夾> [--page <測試頁>]`** — do not write a new measuring script. **調排版時每改一次只跑 `--mode quick --only <前綴>`**(940 / 390 / 320,一支約 10 秒);兩支都 quick PASS 後,**最後只跑一次完整的**(不加 `--mode`,兩支約 4 分鐘)並印出 `全部 PASS`;then look at 3–4 of its `--shots`. Hand it Integration steps 5–6 + the theme section + Animation rules. **預算 15 分鐘;量測範圍就是 `qa_viz.py` 的範圍,不要自己加寬度或步驟。** Return the JS path + the final full `qa_viz.py` table — PHASE D reuses it (see PHASE D scope). |
 | **B2 · mock + 語音** | Write the transcript directly as `mock.html` (the `leetcode-mock-png` dialogue spec + dark template, no PNG render), write `mock.script.json`, run `python3 scripts/make_mock_audio.py <dir> --check` (offline prose-vs-script check), then the full build → `mock.mp3` (step 7 · Audio build — 雲端也做得出來); screenshot-check 880 + 390. Hand it the fact sheet + the exact C++ + Integration step 7 verbatim. |
 
 These two touch disjoint files and neither reads the other's output, so they parallelize cleanly. The main thread writes the three pages (PHASE C) **while B1 and B2 run** — it does not wait for them.
@@ -103,7 +103,10 @@ Write `index.html` / `code.html` / `review.html` yourself, then flip status → 
 python3 scripts/check_classes.py topics/<NN>-<slug>/problems/<pXXX>/*.html   # 必須 0
 python3 scripts/qa_measure.py topics/<NN>-<slug>/problems/<pXXX>              # 必須全部 PASS
 ```
-`qa_measure.py` 量的是過去審查最常抓到的問題(完整清單在腳本開頭):頁面寬度和 P1001 同名頁比、陷阱卡(diff 溢出、超出卡片、標籤和編號間距、分數列換行)、段考卷(展開解答後的寬度、程式碼區橫向捲動和縮排、填空格寬度、4 欄選項折行、動畫觀察題高度)、方格動畫每步的 canvas／說明區高度。**沒有全部 PASS 不要開審查 agent**;「(提醒)」開頭的項目不算 FAIL,但新題要順手修掉。字型備援寫在腳本開頭:雲端連不到 Google Fonts 時先 `npm install --prefix /tmp/fs @fontsource/lxgw-wenkai-tc`(或設 `NC_FONT_DIR`)。
+`qa_measure.py` 量的是過去審查最常抓到的問題(完整清單在腳本開頭):頁面寬度和 P1001 同名頁比、**容器溢出**(`.sc-question`、`.sc-dark-box`、`.sc-insight`、`.sc-formula`、`.sc-section`、考卷紙張 `.ep` 裡任何元素超出容器內容區 > 1px)、陷阱卡(diff 溢出、超出卡片、標籤和編號間距、分數列換行)、段考卷(**先全部故意答錯再交卷**、展開解答後量寬度,答錯才出現的正解 `data-show` 也量得到;程式碼區橫向捲動和縮排、填空格寬度、4 欄選項折行、動畫觀察題高度)、方格動畫每步的 canvas／說明區高度,以及「(提醒)」行內 `<code>` 超過 24 字元。**沒有全部 PASS 不要開審查 agent**;「(提醒)」開頭的項目不算 FAIL,但新題要順手修掉。字型備援寫在腳本開頭:雲端連不到 Google Fonts 時先 `npm install --prefix /tmp/fs @fontsource/lxgw-wenkai-tc`(或設 `NC_FONT_DIR`)。
+
+> 實際教訓(P1043):D-1 之後又跑了三輪審查,找到的問題大多是 360 / 320 寬時行內 `<code>` 太長、或半形標點緊貼 `<code>` 不能換行,造成文字超出框。當時 `qa_measure.py` 只量整頁寬度,所以送審前沒抓到。現在容器溢出算 FAIL:**主線程寫完三頁就先跑 `qa_measure.py`,修到全部 PASS 再開 D-1**,不要把這類問題留給審查者。
+> **舊頁面(包括範本 P1035、P1001、P739)在 390 以下也會被容器溢出抓到 FAIL** —— 範本是看「長什麼樣子」,行內長算式不要照抄;重做舊題時照 Push 前檢查清單第 4 點一起修。
 
 **審查範圍(避免重做):**
 - **第一輪 = 全面審查**,但動畫只在「B1 之後 JS 有改過」時才重跑完整的方格筆記本 QA;沒改過就引用 B1 的 `qa_viz.py` 量測表,只在 940 和 390 各抽一個中間步驟看圖(一般和 edge 兩支都要抽)。考卷的 `<pid>-exam.js` 沒有人量過,審查者要在 940 和 390 逐步走一遍,確認每一步的標示和說明一致。
@@ -127,6 +130,8 @@ Main thread fixes every flagged issue and re-runs PHASE D (scoped, see above) un
 - **Sheet 一到,B1 + B2 在同一則訊息發出**,主線程同時寫三頁。
 - **截圖同一個 session 抓完**:一個寬度開一次頁面,mid-step 和 final 在同一次裡抓,不要每張圖重啟瀏覽器。
 - **mp3 一定要做,雲端也一樣**(step 7 · Audio build):8 分鐘的 mp3 約 1 分鐘。
+- **動畫調排版用 `qa_viz.py --mode quick --only <前綴>`**,不要每改一次就跑完整量測(P1043 實測:完整一次約 4 分鐘,quick 量一支約 10 秒;那次 B1 一共用了 28 分鐘)。
+- **三頁寫完先自己跑 `qa_measure.py`**(含容器溢出),全部 PASS 才送 D-1。
 - **程式碼上色用腳本:** `python3 scripts/cpp_spans.py <file.cpp>` 輸出帶 `k/t/f/s/n/c/p` spans 的 HTML,貼進 `<pre class="sc-code">`(mock 的 code box 也用同一份)。貼完看一眼顏色。
 
 ### 🚫 Never parallelize these
@@ -343,7 +348,7 @@ This theme **replaces the 620px floor + horizontal scroll rule** for its canvase
 
 ### Verification (PHASE B1 + PHASE D, both mandatory for this theme)
 
-B1 runs **`python3 scripts/qa_viz.py <題目資料夾>`** (`--page <html>` 可以量自己的測試頁;`--shots <dir>` 存截圖;`--mode main|phones|sweep` 單跑一段)。它量頁面上每一支 `.sc-viz--grid` 動畫,**一般 + edge 兩支都量** — 兩支共用 `layout(w)` 但輸入不同,最寬的 pill 列和最高的說明不一樣:
+B1 runs **`python3 scripts/qa_viz.py <題目資料夾>`** (`--page <html>` 可以量自己的測試頁;`--shots <dir>` 存截圖;`--mode main|phones|sweep` 單跑一段;**`--mode quick` 只量 940 / 390 / 320、`--only vag` 只量一支,調排版時用**,交件前再跑一次完整的)。它量頁面上每一支 `.sc-viz--grid` 動畫,**一般 + edge 兩支都量** — 兩支共用 `layout(w)` 但輸入不同,最寬的 pill 列和最高的說明不一樣:
 
 - **main** — 1280, 940, 720, 690, 600, 481, 390, 360, 320,每一步。
 - **phones** — 390×844, 360×800, 320×568,說明區捲到最上面,控制列要在畫面內。
@@ -357,7 +362,7 @@ PHASE D: the full grid-paper QA (prompt in `.claude/skills/neetcode-notes/refere
 
 ## Three sub-page contracts
 
-All three pages use `assets/css/study-card.css` and `<body class="study-card">`. Inline `code` on all three pages is the flat printed-ink style — write plain `<code>…</code>`, then run `python3 scripts/code_tokens.py <the three pages>`: it wraps standalone numbers in `<span class="nm">` and keywords in `<span class="kw2">`, never splits a token (`2n`, `0x1F`, `1e9`, `dp2` stay plain), skips `<pre>`/`.sc-trace`, and is idempotent. Don't hand-wrap. 行內 `<code>` 不換行,所以**一個 `<code>` 最多約 24 個字元**:長算式從等號拆成兩個(`<code>dp[i][j]</code> = <code>max(…)</code>`),否則手機上整頁會被撐寬。 Each page has:
+All three pages use `assets/css/study-card.css` and `<body class="study-card">`. Inline `code` on all three pages is the flat printed-ink style — write plain `<code>…</code>`, then run `python3 scripts/code_tokens.py <the three pages>`: it wraps standalone numbers in `<span class="nm">` and keywords in `<span class="kw2">`, never splits a token (`2n`, `0x1F`, `1e9`, `dp2` stay plain), skips `<pre>`/`.sc-trace`, and is idempotent. Don't hand-wrap. 行內 `<code>` 不換行,所以**一個 `<code>` 最多約 24 個字元**:長算式從等號拆成兩個(`<code>dp[i][j]</code> = <code>max(…)</code>`),否則手機上整頁會被撐寬。**中文句子裡緊貼 `<code>` 的標點用全形**(「，」「：」「（）」):半形 `,` `(` 緊貼 `<code>` 時瀏覽器不能在那裡換行,320 寬會超出框。陷阱卡的 `.pk__case`、`.pk__note` 也一樣。陣列範例太長(例:`arr = [1,15,7,9,2,5,10]`)就拆成 `<code>arr</code> = <code>[…]</code>`。 Each page has:
 - Top nav strip `.sc-topnav` (Home / <NN> category / P<num>  ·  原題 LeetCode link)
 - Masthead `.sc-mast` (chip "學習卡 · STUDY CARD" + title + subtitle "// <page name>" + difficulty/meta row)
 - Page indicator `.sc-pageind` (`PAGE N / 3 · <NAME>` with 3 dots, current is `is-active`)

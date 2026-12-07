@@ -5,11 +5,15 @@
   python3 scripts/qa_viz.py topics/<NN>-<slug>/problems/<pXXX>            # 量 index.html 上每一支 .sc-viz--grid 動畫
   python3 scripts/qa_viz.py <dir> --page /tmp/harness.html                 # 頁面還沒寫好時量自己的測試頁
   python3 scripts/qa_viz.py <dir> --mode main|phones|sweep --shots DIR
+  python3 scripts/qa_viz.py <dir> --mode quick --only vag                  # 調排版時用:只量 940 / 390 / 320、只量一支
 
 三種量測(預設全跑,規格見 SKILL.md「Verification」):
   main    1280 / 940 / 720 / 690 / 600 / 481 / 390 / 360 / 320,每支動畫每一步
   phones  390×844 / 360×800 / 320×568,說明區捲到最上面,控制列要在畫面內
   sweep   320 → 1300 每 10px(加 481、520),只跑第 0 步和說明最長的那一步
+  quick   只跑 main 的 940 / 390 / 320 三種寬度(不算在預設裡)。B1 調排版時每改一次就跑 quick,
+          最後交件前才跑一次完整的(不加 --mode),回報用完整那次的表格
+--only PREFIX[,PREFIX]:只量指定的動畫(例:--only vag 或 --only vag,vae)
 每一步檢查(hook fillText / fill / stroke 取得邊界框,不靠眼睛):
   動畫卡片不超出畫面(整頁的 scrollWidth 由 qa_measure.py 和範本頁比)、cvwrap 不溢出、離 canvas 左右邊 ≥ 6px、不超出 canvas 上下、
   文字和文字間距 ≥ 8px、
@@ -27,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qa_measure import ROOT, find_font_dir, install_font_routes, anim_prefixes   # noqa: E402
 
 MAIN_W = [1280, 940, 720, 690, 600, 481, 390, 360, 320]
+QUICK_W = [940, 390, 320]
 PHONES = [(390, 844), (360, 800), (320, 568)]
 SWEEP = sorted(set(list(range(320, 1301, 10)) + [481, 520]))
 SHOT_W = (940, 600, 390, 320)
@@ -197,7 +202,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('problem_dir')
     ap.add_argument('--page', default='', help='要量的頁面(預設 <problem_dir>/index.html)')
-    ap.add_argument('--mode', default='all', choices=['all', 'main', 'phones', 'sweep'])
+    ap.add_argument('--mode', default='all', choices=['all', 'main', 'phones', 'sweep', 'quick'])
+    ap.add_argument('--only', default='', help='只量這幾支動畫的前綴,逗號分隔(例:vag,vae)')
     ap.add_argument('--shots', default='')
     a = ap.parse_args()
     from playwright.sync_api import sync_playwright
@@ -214,13 +220,19 @@ def main():
         page = open_page(br, path, 940, 900, font_dir)
         prefixes = anim_prefixes(page)
         page.close()
+        if a.only:
+            want = [x.strip() for x in a.only.split(',') if x.strip()]
+            miss = [x for x in want if x not in prefixes]
+            if miss:
+                print('找不到這些動畫:' + '、'.join(miss) + '(頁面上有:' + '、'.join(prefixes) + ')'); br.close(); sys.exit(1)
+            prefixes = want
         if not prefixes:
             print('這一頁沒有 .sc-viz--grid 動畫'); br.close(); sys.exit(1)
         print('動畫:' + '、'.join(prefixes))
-        if a.mode in ('all', 'main'):
-            print('== main:每支動畫每一步 ==')
+        if a.mode in ('all', 'main', 'quick'):
+            print('== main:每支動畫每一步 ==' if a.mode != 'quick' else '== quick:940 / 390 / 320,每支動畫每一步(交件前要再跑一次完整的) ==')
             print(f'{"動畫":4} {"寬":>5} {"步數":>4} {"canvasH":>8} {"labelH":>8} {"minGap":>7} {"edge":>6} {"sw":>5}  結果')
-            for w in MAIN_W:
+            for w in (QUICK_W if a.mode == 'quick' else MAIN_W):
                 page = open_page(br, path, w, 900, font_dir)
                 sw = page.evaluate('document.documentElement.scrollWidth')
                 for p in prefixes:

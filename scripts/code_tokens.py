@@ -7,7 +7,8 @@ Never touches <pre> blocks or .sc-trace boxes. Idempotent: existing
 nm/kw2 spans are stripped and re-applied.
 
 A number is coloured only when it stands alone — `2n`, `0x1F`, `1e9`,
-`"0P"`, `dp2` stay plain ink, so a span never splits a token.
+`"0P"`, `dp2`, `x.5` stay plain ink, so a span never splits a token.
+Ranges are coloured on both ends: `arr[2..3]` → 2 and 3.
 
 Usage: python3 scripts/code_tokens.py <file.html> [...]
 """
@@ -15,7 +16,8 @@ import re
 import sys
 
 KW = re.compile(r'\b(return|if|else|for|while|true|false|int|bool)\b')
-NUM = re.compile(r'(?<![A-Za-z0-9_.#&])(\d+(?:[.,]\d+)*)(?![A-Za-z0-9_])')
+# 前一個字元是「.」時,只有「字母/數字 + .」(小數或成員存取)才不上色;範圍寫法 arr[2..3] 的 3 照常上色
+NUM = re.compile(r'(?<![A-Za-z0-9_#&])(?<![A-Za-z0-9_]\.)(\d+(?:[.,]\d+)*)(?![A-Za-z0-9_])')
 SPAN = re.compile(r'<span class="(?:nm|kw2)">([^<]*)</span>')
 PROTECT = re.compile(r'(<pre[\s\S]*?</pre>|<div class="sc-trace"[\s\S]*?</div>)')
 

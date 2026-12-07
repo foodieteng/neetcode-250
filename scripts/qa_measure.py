@@ -19,6 +19,13 @@
      說明區高度會變動只印「(提醒)」,不算 FAIL
   7. mock.html:旁邊要有 mock.mp3,而且 window.MOCK_CUES 不是空的
   8. 任何頁面:沒有 class 未定義的元件請另外跑 scripts/check_classes.py
+  9. 容器溢出(index / code / review):.sc-question、.sc-dark-box、.sc-insight、.sc-formula、.sc-section、
+     .ep(考卷紙張)裡,任何元素的左右緣超出它最近的容器內容區 > 1px 就 FAIL
+     (常見原因:行內 <code> 太長、半形逗號或括號緊貼 <code> 讓瀏覽器不能換行)。
+     不量的(共用 CSS 本來就這樣,範本 P1035 也一樣):.sc-section__head、.sc-viz / .ep-viz 動畫卡、
+     陷阱卡 .pk(第 2 項另外量)、填空格 input.bl、會自己捲動的框(overflow-x 不是 visible)裡面的元素。
+     review.html 會先「全部故意答錯 → 交卷 → 打開全部解答」再量,答錯時才出現的正解文字(data-show)也會量到。
+ 10. (提醒)行內 <code> 超過 24 個字元(SKILL.md 的規則;<pre>、.pk__diff、.ep-code、.sc-trace 裡的不算),只在第一個寬度印一次
 
 字型:Google Fonts 連不到時(雲端 sandbox),自動改用本機的 @fontsource/lxgw-wenkai-tc。
   找的順序:環境變數 NC_FONT_DIR(指向含 400.css 的資料夾)→ /tmp/fs/node_modules/@fontsource/lxgw-wenkai-tc
@@ -101,6 +108,42 @@ MEASURE_JS = r"""
     });
     if (wrapped) out.issues.push(`4 欄選項有選項折成兩行:「${g.textContent.trim().slice(0, 24)}…」(改用 .ep-opts two)`);
   });
+  // 容器溢出:元素的左右緣不可以超出最近的容器內容區
+  const BOX = '.sc-question, .sc-dark-box, .sc-insight, .sc-formula, .sc-section, .ep';
+  const SKIP = '.sc-section__head, .sc-viz, .ep-viz, .pk, .pk-list, .sc-pager';
+  const seenBox = new Set(), flagged = new Set();
+  document.querySelectorAll(BOX).forEach(box => {
+    if (box.closest(SKIP) && !box.matches('.sc-section')) return;
+    const br = box.getBoundingClientRect(), cs = getComputedStyle(box);
+    const right = br.right - parseFloat(cs.paddingRight) - parseFloat(cs.borderRightWidth);
+    const left = br.left + parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth);
+    const num = box.matches('.sc-section') && box.querySelector('.sc-section__num');
+    const where = box.matches('.ep') ? '考卷紙張' : (num ? `第 ${num.textContent.trim()} 節 ` : '') + '.' + box.className.split(' ')[0];
+    box.querySelectorAll('*').forEach(e => {
+      if (e.closest(BOX) !== box || e.closest(SKIP) || e.matches('input.bl')) return;
+      for (let a = e.parentElement; a && a !== box; a = a.parentElement)
+        if (getComputedStyle(a).overflowX !== 'visible') return;            // 在自己會捲動的框裡
+      if (getComputedStyle(e).display === 'none') return;
+      let r = -1e9, l = 1e9;
+      [...e.getClientRects()].forEach(x => { if (x.width) { r = Math.max(r, x.right); l = Math.min(l, x.left); } });
+      if (r < -1e8) return;
+      if (r <= right + 1 && l >= left - 1) return;
+      for (let a = e.parentElement; a && a !== box; a = a.parentElement) if (flagged.has(a)) return;   // 只報最外層超出的元素
+      flagged.add(e);
+      const txt = (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+      const key = where + '|' + txt;
+      if (seenBox.has(key)) return;
+      seenBox.add(key);
+      out.issues.push(r > right + 1 ? `${where} 的「${txt}」超出右邊 ${Math.round(r - right)}px` : `${where} 的「${txt}」超出左邊 ${Math.round(left - l)}px`);
+    });
+  });
+  // (提醒)行內 code 超過 24 個字元
+  if (opts.first) {
+    const long = [...document.querySelectorAll('code')]
+      .filter(c => !c.closest('pre, .pk__diff, .ep-code, .sc-trace'))
+      .map(c => c.textContent.trim()).filter(t => [...t].length > 24);
+    if (long.length) out.issues.push(`(提醒) 有 ${long.length} 段行內 <code> 超過 24 個字元,手機上容易撐破版面:「${long.slice(0, 3).join('」「')}」`);
+  }
   return out;
 }
 """
@@ -145,6 +188,24 @@ def open_page(browser, path, width, font_dir):
     page.evaluate("document.fonts && document.fonts.ready")
     page.wait_for_timeout(300)
     return page
+
+
+def submit_all_wrong(page):
+    """段考卷:每題都故意答錯再交卷,讓「✗ + 正解(data-show)」全部顯示出來,最長的版面才量得到。"""
+    if not page.query_selector('.ep-btn--sub'):
+        return
+    page.evaluate("""() => {
+      const fire = (e, t) => e.dispatchEvent(new Event(t, { bubbles: true }));
+      document.querySelectorAll('.ep-q[data-q]').forEach(q => {
+        const rs = [...document.querySelectorAll(`input[type=radio][name="${q.dataset.q}"]`)];
+        const wrong = rs.find(r => r.value !== q.dataset.ans) || rs[0];
+        if (wrong) { wrong.checked = true; fire(wrong, 'change'); }
+      });
+      document.querySelectorAll('.ep input.bl').forEach(i => { i.value = '?'; fire(i, 'input'); });
+      document.querySelectorAll('.ep textarea').forEach(t => { t.value = '?'; fire(t, 'input'); });
+    }""")
+    page.click('.ep-btn--sub')
+    page.wait_for_timeout(300)
 
 
 def anim_prefixes(page):
@@ -236,9 +297,10 @@ def main():
             for w in widths:
                 page = open_page(browser, path, w, font_dir)
                 if name == 'review.html':
+                    submit_all_wrong(page)
                     page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
                     page.wait_for_timeout(150)
-                r = page.evaluate(MEASURE_JS, {'w': w})
+                r = page.evaluate(MEASURE_JS, {'w': w, 'first': w == widths[0]})
                 issues = list(r['issues'])
                 issues += check_animation(page)
                 issues += check_exam_animation(page)
@@ -246,6 +308,7 @@ def main():
                 if base.exists() and base != path:
                     bp = open_page(browser, base, w, font_dir)
                     if name == 'review.html':
+                        submit_all_wrong(bp)
                         bp.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
                         bp.wait_for_timeout(150)
                     bsw = bp.evaluate('document.documentElement.scrollWidth')
