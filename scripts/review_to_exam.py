@@ -234,7 +234,7 @@ def convert(path):
     # ---- splice: replace everything between .sc-mast__rule and the pager ----
     s = src
     start = s.index('<div class="sc-mast__rule"></div>') + len('<div class="sc-mast__rule"></div>')
-    end = s.index('<nav class="sc-pager">')
+    end = s.index('<nav class="sc-pager')
     end = s.rfind('\n', 0, end) + 1
     # keep a leading pager comment if present
     pre_pager = re.search(r'\n\s*<!-- ── pager ── -->\s*\n\s*$', s[:end])
