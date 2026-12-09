@@ -368,8 +368,8 @@ All three pages use `assets/css/study-card.css` and `<body class="study-card">`.
 - Page indicator `.sc-pageind` (`PAGE N / 3 · <NAME>` with 3 dots, current is `is-active`)
 - Rule divider `.sc-mast__rule`
 - Numbered `<section class="sc-section">` blocks
-- Pager `<nav class="sc-pager sc-pager--side">` (PREV / NEXT) — **新題一律加 `sc-pager--side`**:PREV 固定在畫面左側正中、NEXT 固定在右側正中,跟著捲動,頁面最下面不再有翻頁列。內部標記不變(`a.sc-pager__item--prev|--next` > `.sc-pager__label` + `.sc-pager__title`);`.sc-pager__title` 會變成 hover 提示,手機上隱藏。沒有上一頁時用 `<span class="sc-pager__item sc-pager__item--prev is-disabled">`,側邊版會整個隱藏。範本:`topics/17-math-geometry/problems/p1073/`。
-  > 舊題目仍是底部翻頁列(只有 `class="sc-pager"`);使用者要求時才轉換,轉換只要在 `<nav>` 加上 `sc-pager--side`。
+- Pager `<nav class="sc-pager sc-pager--side">` (PREV / NEXT) — **一律加 `sc-pager--side`**:PREV 固定在畫面左側正中、NEXT 固定在右側正中,跟著捲動,頁面最下面不再有翻頁列。內部標記不變(`a.sc-pager__item--prev|--next` > `.sc-pager__label` + `.sc-pager__title`);`.sc-pager__title` 會變成 hover 提示,手機上隱藏。沒有上一頁時用 `<span class="sc-pager__item sc-pager__item--prev is-disabled">`,側邊版會整個隱藏。範本:`topics/17-math-geometry/problems/p1073/`。
+  > 全站 705 頁都已改成側邊翻頁;不要再寫只有 `class="sc-pager"` 的底部翻頁列。
 - Final `.sc-summary-bar` (ink-black bg, one-line summary)
 
 ### PAGE 1 · `index.html` — Concept
