@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1080 · Insufficient Nodes in Root to Leaf Paths // CONCEPT // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+  <style>
+    /* p1080:行內程式碼、算式不從中間斷行;表格放不下時在自己的框裡橫向捲動,不擠壓欄位 */
+    .sc-section code { white-space: nowrap; }
+    .p1080-tw { overflow-x: auto; }
+    .p1080-tw .sc-table { min-width: 520px; }
+    .p1080-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">07 · Trees</a> / P1080</span>
+    <span><a href="https://leetcode.com/problems/insufficient-nodes-in-root-to-leaf-paths/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">根到葉路徑上的不足節點</h1>
+    <p class="sc-mast__subtitle">// CONCEPT · 往下傳 sum，往上回傳子樹</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★☆☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1080</span>
+      <span class="sc-mast__sep">|</span>
+      <span>MEDIUM</span>
+      <span class="sc-mast__sep">|</span>
+      <span>DFS · O(n)</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 1 / 3 · CONCEPT
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 題目簡介 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">題目簡介<span class="sc-section__title-en">// THE QUESTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">QUESTION</span>
+      <p>
+        給一棵二元樹的 <code>root</code> 和整數 <code>limit</code>。如果<strong>經過某個節點的每一條 root-to-leaf path</strong>，總和都<strong>嚴格小於</strong> <code>limit</code>，這個節點就是 insufficient。
+        把所有 insufficient 節點<strong>同時</strong>刪掉，回傳新的 root。leaf 是兩邊都沒有 child 的節點。
+        節點數在 <code><span class="nm">1</span></code> 到 <code><span class="nm">5000</span></code> 之間，<code>Node.val</code> 在 <code>−<span class="nm">10</span>⁵</code> 到 <code><span class="nm">10</span>⁵</code> 之間，<code>limit</code> 在 <code>−<span class="nm">10</span>⁹</code> 到 <code><span class="nm">10</span>⁹</code> 之間。
+      </p>
+    </div>
+
+    <p>
+      真正的條件是：只要有<strong>一條</strong>經過它的 path 總和 ≥ <code>limit</code>，節點就留下。所以只要知道「經過它的最大 path 總和」夠不夠。
+      例如官方範例 3：<code>root</code> = <code>[<span class="nm">1,2</span>,−<span class="nm">3</span>,−<span class="nm">5</span>,null,<span class="nm">4</span>]</code>，<code>limit = −<span class="nm">1</span></code>。
+      path <code><span class="nm">1</span> → <span class="nm">2</span> → −<span class="nm">5</span></code> 的總和是 <code>−<span class="nm">2</span></code>，不夠，所以 <code>−<span class="nm">5</span></code> 和 <code><span class="nm">2</span></code> 都被刪；path <code><span class="nm">1</span> → −<span class="nm">3</span> → <span class="nm">4</span></code> 的總和是 <code><span class="nm">2</span></code>，夠，所以 <code><span class="nm">1</span></code>、<code>−<span class="nm">3</span></code>、<code><span class="nm">4</span></code> 都留下，答案是 <code>[<span class="nm">1</span>,null,−<span class="nm">3,4</span>]</code>。
+    </p>
+  </section>
+
+  <!-- ════════════ 2 · 怎麼判斷分類 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">從題目判斷分類<span class="sc-section__title-en">// PATTERN SIGNALS</span></h2>
+    </div>
+
+    <p>每一個判斷都對應到題目裡的一句話，再用排除法刪掉誘答：</p>
+    <ol>
+      <li><strong>看 input：一棵二元樹加上一個數字。</strong>候選是 Trees 的 DFS 或 BFS。</li>
+      <li><strong>看 output：刪完之後的 root。</strong>要把子樹改掉再接回 parent，最自然的寫法是遞迴函式回傳「處理好的子樹」。</li>
+      <li><strong>翻譯限制條件。</strong>「每一條經過它的 path 都不夠」等於「經過它的最大 path 總和 &lt; <code>limit</code>」。path 一定從 root 出發、在 leaf 結束；只有一個 child 的節點不是 leaf，null 那一邊不算一條 path。</li>
+      <li><strong>刪掉兩個誘答。</strong>BFS 一層一層掃，走到某個節點時還不知道下面的 path 夠不夠。Prefix sum + hashmap 是給「path 可以從中間開始」的題目用的；這題的 path 一定從 root 出發，往下累加一個 <code>sum</code> 就夠。</li>
+      <li><strong>用 constraint 驗證。</strong>節點最多 <code><span class="nm">5000</span></code> 個，每個節點進入一次、做 <code>O(<span class="nm">1</span>)</code> 的事，總共 <code>O(n)</code>。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 3 · 為什麼用 DFS ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">為什麼用 DFS 先判斷 leaf<span class="sc-section__title-en">// WHY</span></h2>
+    </div>
+
+    <div class="sc-ko">
+      <div class="sc-ko__row">
+        <div class="sc-ko-card sc-ko-card--bad">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">A</span>
+            <span class="sc-ko-card__title">先刪 child，再把自己當 leaf 判斷</span>
+            <span class="sc-ko-card__o">O(n)</span>
+          </div>
+          <div class="sc-ko-card__body">遞迴放在 leaf 判斷前面。child 全被刪掉的節點，看起來會像 leaf，就拿 root 到它的部分總和來判斷。最小反例 <code>[<span class="nm">0</span>,null,−<span class="nm">1</span>]</code>、<code>limit = <span class="nm">0</span></code>：<code>−<span class="nm">1</span></code> 先被刪，<code><span class="nm">0</span></code> 被當成 leaf，<code><span class="nm">0</span> ≥ <span class="nm">0</span></code> 就留下，得到 <code>[<span class="nm">0</span>]</code>；但唯一的 path 總和是 <code>−<span class="nm">1</span></code>，正解是空樹。窮舉 <code><span class="nm">15422260</span></code> 組錯 <code><span class="nm">2536557</span></code> 組。</div>
+          <div class="sc-ko-card__verdict">× REJECT · WRONG ANSWER</div>
+        </div>
+
+        <div class="sc-ko-card sc-ko-card--mid">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">B</span>
+            <span class="sc-ko-card__title">列舉每條 path，記最大值</span>
+            <span class="sc-ko-card__o">O(n·h)</span>
+          </div>
+          <div class="sc-ko-card__body">把每條 root-to-leaf path 都走一遍，替路上每個節點記下最大的 path 總和，最後只保留最大值 ≥ <code>limit</code> 的節點，再重新接成一棵樹。答案一定對，對拍時就用它當參考解；但要多一個陣列記每個節點的最大值，還要第二輪重建樹。</div>
+          <div class="sc-ko-card__verdict">△ REJECT · TWO PASSES</div>
+        </div>
+      </div>
+
+      <div class="sc-ko__arrow">BOTH FAIL · ADOPT</div>
+
+      <div class="sc-ko-card sc-ko-card--good">
+        <div class="sc-ko-card__head">
+          <span class="sc-ko-card__badge">C</span>
+          <span class="sc-ko-card__title">DFS：往下傳 sum，往上回傳子樹</span>
+          <span class="sc-ko-card__o">O(n)</span>
+        </div>
+        <div class="sc-ko-card__body">
+          <code>sum</code> 從 root 往下累加。原本就是 leaf 的節點直接判斷；不是 leaf 的節點先處理兩個 child，只要有一個 child 留下就留下自己。
+          一次 DFS 就同時算完「夠不夠」和「新的子樹」，和參考解對拍 <code><span class="nm">250231635</span></code> 組，沒有不一致。
+        </div>
+        <div class="sc-ko-card__verdict">● ADOPT · ONE PASS, ORIGINAL SHAPE</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 4 · 核心策略 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">4</span>
+      <h2 class="sc-section__title">核心策略 · 三步驟<span class="sc-section__title-en">// STRATEGY</span></h2>
+    </div>
+
+    <ol>
+      <li><strong>往下傳 sum</strong> —— 進入節點先做 <code>sum += node-&gt;val</code>，<code>sum</code> 就是 root 到這個節點的總和。</li>
+      <li><strong>原本的 leaf 直接判斷</strong> —— 兩邊都沒有 child 時，<code>sum &lt; limit</code> 就回傳 <code>nullptr</code>，否則回傳自己。這一步要在遞迴<strong>之前</strong>做。</li>
+      <li><strong>不是 leaf：先處理 child，再決定自己</strong> —— 把兩個 child 遞迴的結果接回去；兩邊都變成 <code>nullptr</code> 就刪掉自己，否則留下。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 5 · 動畫演示 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">5</span>
+      <h2 class="sc-section__title">動畫演示<span class="sc-section__title-en">// GENERAL · EDGE CASE</span></h2>
+    </div>
+
+    <p style="margin:2px 0 12px;font-size:13.5px;">
+      A 用官方範例 3：<code>−<span class="nm">5</span></code> 的 path 總和是 <code>−<span class="nm">2</span></code>，被刪；<code><span class="nm">2</span></code> 原本不是 leaf：左邊的 <code>−<span class="nm">5</span></code> 被刪、右邊本來就是 null，兩邊都是 null 才被刪。答案是 <code>[<span class="nm">1</span>,null,−<span class="nm">3,4</span>]</code>。
+      B 用 <code>[<span class="nm">10</span>,−<span class="nm">100</span>]</code>、<code>limit = <span class="nm">5</span></code>：根只有一個 child，child 被刪之後，根是因為「兩邊都是 null」被刪，不是用 leaf 規則判斷，所以 <code><span class="nm">10</span> ≥ <span class="nm">5</span></code> 也不會留下，答案是空樹。
+    </p>
+
+    <div class="sc-viz sc-viz--grid">
+      <div class="sc-viz__title">▶ A · 一般情況 · [1,2,−3,−5,null,4]，limit = −1</div>
+      <div class="sc-viz__cvwrap"><canvas id="vag-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vag-reset">Reset</button><button class="sc-btn" id="vag-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vag-play">Play</button><button class="sc-btn" id="vag-next">Next</button>
+        <span class="sc-viz__step" id="vag-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vag-label">載入中…</div>
+    </div>
+
+    <div class="sc-viz sc-viz--grid" style="margin-top:18px;">
+      <div class="sc-viz__title">▶ B · Edge case · 只有一個 child 的根：[10,−100]，limit = 5</div>
+      <div class="sc-viz__cvwrap"><canvas id="vae-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vae-reset">Reset</button><button class="sc-btn" id="vae-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vae-play">Play</button><button class="sc-btn" id="vae-next">Next</button>
+        <span class="sc-viz__step" id="vae-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vae-label">載入中…</div>
+    </div>
+  </section>
+
+  <!-- ════════════ 6 · 兩個關鍵 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">6</span>
+      <h2 class="sc-section__title">兩個關鍵<span class="sc-section__title-en">// LEMMA · CHILD + ORDER</span></h2>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">留不留看 child + 為什麼 leaf 要先判斷</div>
+      <div class="sc-dark-box__body">
+        <p style="margin:0 0 10px;">
+          <strong>① 不是 leaf 的節點：留下 ⇔ 至少一個 child 留下。</strong>經過這個節點的每一條 path，都會再往下走進它的某一個 child。
+          如果有一條夠的 path，這條 path 也經過那個 child，所以那個 child 會留下；反過來，某個 child 留下，代表有一條夠的 path 經過那個 child，而這條 path 也經過自己。
+          所以兩個 child 都被刪，就代表經過自己的每一條 path 都不夠。
+        </p>
+        <p style="margin:0;">
+          <strong>② leaf 要用原本的形狀判斷。</strong>題目說「同時刪除」，所以誰是 leaf 要看原本的樹。先遞迴的話，child 全被刪掉的節點會變成「看起來像 leaf」，再用 leaf 規則判斷，就會拿 root 到它的部分總和來比，判斷錯誤。
+          先判斷原本的 leaf，非 leaf 只看 child 的結果，就不會混淆。只有一個 child 的節點也不是 leaf：null 那一邊不是 path 的結尾，不能拿來判斷。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 7 · 最佳解證明 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">7</span>
+      <h2 class="sc-section__title">正確性證明<span class="sc-section__title-en">// PROOF · INDUCTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">CLAIM</span>
+      <p><code>dfs(node, s)</code> 回傳的子樹，剛好由原本子樹裡所有 sufficient 的節點組成；其中 <code>s</code> 是 root 到 parent 的總和。</p>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">PROOF · 手法：從 leaf 往上歸納</div>
+      <div class="sc-dark-box__body">
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>leaf。</strong>經過它的 path 只有一條，總和是 <code>s + val</code>。<code>s + val ≥ limit</code> 才 sufficient，和程式的判斷一樣。</li>
+          <li><strong>不是 leaf。</strong>假設兩個 child 的回傳都正確。由關鍵 ①，自己 sufficient ⇔ 至少一個 child sufficient ⇔ 至少一個 child 的回傳不是 <code>nullptr</code>，和最後一行一樣。</li>
+          <li><strong>整棵子樹一起刪也正確。</strong>一個 child 被刪時，它子樹裡的每個節點，經過它們的 path 也都經過這個 child，所以都不夠，一起刪掉沒有刪錯。<code>sum</code> 只由原本的值往下累加，不受刪除影響，所以每個判斷都用原本的樹，等於同時刪除。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">面試這樣說 · 30 秒</span>
+      <p>
+        一個節點只要有一條經過它的 path 總和夠大，就要留下。我用 DFS 往下傳 root 到目前節點的總和。原本就是 leaf 的節點直接比 limit；不是 leaf 的節點先遞迴處理兩個 child，把結果接回去，兩個 child 都被刪就刪掉自己，因為經過它的每條 path 都會走進某個 child。
+        leaf 一定要在遞迴之前判斷，不然 child 被刪光的節點會被誤當成 leaf。時間 O(n)，空間是遞迴深度 O(h)。
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════ 8 · 複雜度 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">8</span>
+      <h2 class="sc-section__title">複雜度<span class="sc-section__title-en">// COMPLEXITY</span></h2>
+    </div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1080-nw">T = <strong>O(n)</strong></span>　　<span class="p1080-nw">S = <strong>O(h)</strong>（遞迴深度）</span></div>
+      <p class="sc-formula__hint">
+        每個節點只進入一次，做一次加法、一次比較、兩次接回 child。最壞情況是一條鏈，<code>h = n</code>：<code><span class="nm">5000</span></code> 個節點的鏈實測遞迴深度 <code><span class="nm">5000</span></code>，預設的 stack 跑得完。
+      </p>
+    </div>
+
+    <div class="p1080-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>成本</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>時間</td><td><code>O(n)</code></td><td>每個節點進入一次，<code>nullptr</code> 的呼叫直接回傳</td></tr>
+        <tr><td>空間</td><td><code>O(h)</code></td><td>只有遞迴的 call stack；完整的 <code><span class="nm">5000</span></code> 節點樹深度是 <code><span class="nm">13</span></code>，鏈是 <code><span class="nm">5000</span></code></td></tr>
+        <tr><td><code><span class="kw2">int</span></code> 夠不夠</td><td>夠</td><td><code><span class="nm">5000</span></code> 個 <code><span class="nm">10</span>⁵</code> 的鏈，<code>sum</code> 實測最大 <code><span class="nm">500000000</span></code>，<code><span class="kw2">int</span></code> 放得下</td></tr>
+        <tr><td>常數</td><td>實測約 <code><span class="nm">106</span></code> µs</td><td>完整的 <code><span class="nm">5000</span></code> 節點樹每次約 <code><span class="nm">106</span></code> µs；<code><span class="nm">5000</span></code> 節點的鏈每次約 <code><span class="nm">2.4</span></code> ms</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 9 · 一句洞察 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">9</span>
+      <h2 class="sc-section__title">一句洞察<span class="sc-section__title-en">// INSIGHT</span></h2>
+    </div>
+
+    <div class="sc-insight">
+      刪節點的樹題，先問<strong>「判斷要看原本的形狀，還是刪完之後的形狀」</strong>。這題是同時刪除，所以 leaf 要在遞迴之前判斷；
+      <a href="../p1325/index.html">1325 Delete Leaves With a Given Value</a> 剛好相反，刪完之後變成 leaf 的節點也要再刪，所以要先遞迴、再看最後的 child。
+    </div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager sc-pager--side">
+    <a class="sc-pager__item sc-pager__item--prev" href="../../index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">← 回 07 分類</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="code.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">程式碼與複雜度</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// ONE-LINE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">往下傳 root 到自己的 sum；原本的 leaf 直接比 limit，非 leaf 先處理 child，兩個 child 都被刪才刪自己。leaf 要在遞迴之前判斷。</div>
+    <div class="sc-summary-bar__detail">DFS · INSUFFICIENT NODES IN ROOT TO LEAF PATHS</div>
+  </div>
+
+  <script src="../../../../assets/js/viz/_gridpaper.js"></script>
+  <script src="../../../../assets/js/viz/p1080-prune.js"></script>
+</body>
+</html>
