@@ -153,7 +153,13 @@ function init(prefix, input) {
   const TAGS_POST = ['指標', '去 0', '反轉', '十進位', '原本', 'res'];
   const tagsFor = s => (s.post ? TAGS_POST : TAGS_LOOP);
   // 回傳 5 列膠囊(res 那列另外畫方塊)
+  // 精簡版(窄螢幕):去掉 ✓,也拿掉 =、→、+ 兩邊的空格(等寬字的空格很寬;三種一起拿掉,間距才一致)
   function pillsFor(s, compact) {
+    const rows = pillsForRaw(s, compact);
+    if (!compact) return rows;
+    return rows.map(row => row.map(p => Object.assign({}, p, { t: p.t.replace(/ ?(=|→|\+) ?/g, '$1') })));
+  }
+  function pillsForRaw(s, compact) {
     const ok = t => (compact ? t : t + ' ✓'), no = t => t;   // 紅色本身就表示「不成立」
     const p = s.ptr, rows = [];
     // 指標列:i / j / carry,顏色 = while 條件那一項成立(綠)/ 不成立(紅);藍 = 這一步改變
@@ -227,6 +233,8 @@ function init(prefix, input) {
     if (!wideCell) { maxRow = widest(true); L.compact = true; wideCell = [42, 40, 38, 36].find(c => avail >= band1(c)); }
     if (!wideCell) { maxRow = widest(false); L.compact = false; if (L.tagW + maxRow > avail) { L.compact = true; maxRow = widest(true); } }
     L.narrow = !wideCell;
+    // 窄版還是放不下最寬的膠囊列(等寬字比較寬):膠囊字級往下縮,最小 11px
+    while (L.narrow && maxRow > avail && L.pSize > 11) { L.pSize--; L.pGap = Math.min(L.pGap, 6); maxRow = widest(L.compact); }
     if (!L.narrow) {
       L.cell = wideCell;
       L.contentW = Math.min(avail, Math.max(band1(L.cell), 520));

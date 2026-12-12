@@ -28,7 +28,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from qa_measure import ROOT, find_font_dir, install_font_routes, anim_prefixes   # noqa: E402
+from qa_measure import ROOT, find_font_dir, install_font_routes, anim_prefixes, REQUIRED_FAMS   # noqa: E402
 
 MAIN_W = [1280, 940, 720, 690, 600, 481, 390, 360, 320]
 QUICK_W = [940, 390, 320]
@@ -134,11 +134,13 @@ def open_page(browser, path, w, h, font_dir):
 def tofu_check(page, strings):
     chars = ''.join(sorted(set(''.join(strings)) - set(' \n')))
     return page.evaluate("""async (chars) => {
-      await document.fonts.load('15px "LXGW WenKai TC"', chars);
+      await document.fonts.load('15px "JetBrains Mono"', chars);
+      await document.fonts.load('15px "Noto Sans TC"', chars);
       const c = document.createElement('canvas').getContext('2d'), out = [];
+      const fam = '"JetBrains Mono", "Noto Sans TC"';   // 和 _gridpaper.js 的 GP.font 同一組
       for (const ch of chars) {
-        c.font = '40px "LXGW WenKai TC", monospace'; const a = c.measureText(ch).width;
-        c.font = '40px "LXGW WenKai TC", serif'; const b = c.measureText(ch).width;
+        c.font = '40px ' + fam + ', monospace'; const a = c.measureText(ch).width;
+        c.font = '40px ' + fam + ', serif'; const b = c.measureText(ch).width;
         if (Math.abs(a - b) > 0.01) out.push(ch);
       }
       return out;
@@ -213,7 +215,9 @@ def main():
     shots = Path(a.shots) if a.shots else None
     if shots: shots.mkdir(parents=True, exist_ok=True)
     font_dir = find_font_dir()
-    print('字型:' + ('本機 @fontsource LXGW WenKai TC' if font_dir else '連網 / 系統字型(數字可能有幾 px 誤差)'))
+    if font_dir and not all((font_dir / f / '400.css').exists() for f in REQUIRED_FAMS):
+        print('⚠ 缺本機 JetBrains Mono / Noto Sans TC,動畫字寬會不準:npm install --prefix /tmp/fs @fontsource/jetbrains-mono @fontsource/noto-sans-tc')
+    print('字型:' + ('本機 @fontsource(JetBrains Mono / Noto Sans TC)' if font_dir else '連網 / 系統字型(數字可能有幾 px 誤差)'))
     fails = 0
     with sync_playwright() as pw:
         br = pw.chromium.launch()
@@ -240,7 +244,7 @@ def main():
                     ss = {0, total // 2, total} if (shots and w in SHOT_W) else ()
                     r = run_instance(page, p, w, shots=shots, shot_steps=ss)
                     tofu = tofu_check(page, r['strings']) if font_dir else []
-                    if tofu: r['issues'].append(f'{p}@{w}: LXGW 沒有這些字 {tofu}')
+                    if tofu: r['issues'].append(f'{p}@{w}: JetBrains Mono / Noto Sans TC 都沒有這些字 {tofu}')
                     res = 'PASS' if not hard(r['issues']) else 'FAIL'
                     fails += res == 'FAIL'
                     print(f'{p:4} {w:5d} {r["total"]+1:4d} {"/".join(map(str,r["H"])):>8} {"/".join(map(str,r["LH"])):>8} {r["minGap"]:7.1f} {r["minEdge"]:6.1f} {sw:5d}  {res}')

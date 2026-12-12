@@ -94,6 +94,15 @@ function init(prefix, input) {
   const modText = s => 'mod ' + K + ' = ' + (Number(ones(s.nlen)) % K);
   const qTextOf = s => s.phase === -1 ? '還沒進迴圈' : s.phase === 2 ? (s.exit ? 'len = ' + s.len + ' > k = ' + K : 'len = ' + s.len + ' · 回傳') : 'len = ' + s.len + ' / k = ' + K;
 
+  // 「1,4」裡的逗號:用小圓點 + 尾巴畫,不用 fillText(等寬字的逗號緊貼數字,量測會當成兩段文字太近)
+  function comma(x, y, size) {
+    ctx.font = GP.font(size); const adv = ctx.measureText(',').width, cx = x + adv / 2, cy = y + size * 0.28;
+    ctx.fillStyle = C.dim; ctx.beginPath(); ctx.arc(cx, cy, size * 0.09, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = C.dim; ctx.lineWidth = size * 0.09; ctx.lineCap = 'round'; ctx.beginPath();
+    ctx.moveTo(cx + size * 0.08, cy); ctx.lineTo(cx - size * 0.05, cy + size * 0.22); ctx.stroke();
+    return adv;
+  }
+
   function layout(w) {
     const L = {};
     L.PAD = w < 420 ? 10 : (w < 760 ? 12 : 24);
@@ -101,6 +110,8 @@ function init(prefix, input) {
     L.tSize = L.small ? 14 : 15; L.pSize = L.small ? 13 : 14; L.tagSize = L.small ? 13 : 14;
     const avail = w - 2 * L.PAD;
     const mw = (t, size) => { ctx.font = GP.font(size); return ctx.measureText(t).width; };
+    // 等寬字比較寬:算式句子(mod / 下一個 r)整句要放得下一行,放不下就縮字級(最小 11px)
+    L.tSize = GP.fitSize(ctx, steps.flatMap(s => { const a = actionFor(s); return a.kind === 'pill' ? [modText(s)] : [modText(s), a.t]; }), avail, L.tSize, 11);
     L.tagW = Math.ceil(Math.max(...['n', 'r', '餘數', 'len'].map(t => mw(t, L.tagSize)))) + 12;
     L.nTagW = L.tagW;                    // n / r 兩行的標籤欄;窄版只要放得下 n、r 就好,省下來給位數格
     L.dw = L.small ? 22 : 26; L.dh = 30;
@@ -243,7 +254,7 @@ function init(prefix, input) {
         if (k === 'ok') { GP.rr(ctx, x, y - 8, 14, 16, 7, { fill: C.okBg, stroke: C.ok }); GP.rr(ctx, x + 16, y - 8, 14, 16, 7, { fill: C.noBg, stroke: C.no }); }
         if (k === 'len') {                                // "1,4":藍=第一次走到,深紅=又走到
           let tx = x + 1; tx += GP.text(ctx, '1', tx, y + 1, { size: 13, color: C.blue });
-          tx += GP.text(ctx, ',', tx, y + 1, { size: 13, color: C.dim }); GP.text(ctx, '4', tx, y + 1, { size: 13, color: C.redDark });
+          tx += comma(tx, y + 1, 13); GP.text(ctx, '4', tx, y + 1, { size: 13, color: C.redDark });
         }
         if (k === 'ans') GP.rr(ctx, x, y - 8, 18, 16, 3, { fill: C.marker, stroke: C.line });
         GP.text(ctx, t, x + swOf(k) + 6, y + 1, { size: 13, color: C.dim });
@@ -296,7 +307,7 @@ function init(prefix, input) {
         if (isAns) GP.rr(ctx, x + L.rc / 2 - tw / 2 - 6, L.lenY - 10, tw + 12, 20, 4, { fill: C.marker });
         let tx = x + L.rc / 2 - tw / 2;
         s.vis[v].forEach((n, j) => {
-          if (j) tx += GP.text(ctx, ',', tx, L.lenY + 1, { size: 14, color: C.dim });
+          if (j) tx += comma(tx, L.lenY + 1, 14);
           tx += GP.text(ctx, String(n), tx, L.lenY + 1, { size: 14, color: isAns ? C.markerT : j ? C.redDark : C.blue });
         });
       }

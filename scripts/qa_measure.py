@@ -27,9 +27,12 @@
      review.html 會先「全部故意答錯 → 交卷 → 打開全部解答」再量,答錯時才出現的正解文字(data-show)也會量到。
  10. (提醒)行內 <code> 超過 24 個字元(SKILL.md 的規則;<pre>、.pk__diff、.ep-code、.sc-trace 裡的不算),只在第一個寬度印一次
 
-字型:Google Fonts 連不到時(雲端 sandbox),自動改用本機的 @fontsource/lxgw-wenkai-tc。
-  找的順序:環境變數 NC_FONT_DIR(指向含 400.css 的資料夾)→ /tmp/fs/node_modules/@fontsource/lxgw-wenkai-tc
-  沒有的話先裝一次:npm install --prefix /tmp/fs @fontsource/lxgw-wenkai-tc
+字型:Google Fonts 連不到時(雲端 sandbox),自動改用本機的 @fontsource 字型。
+  本檔量整頁時只換 LXGW WenKai TC(考卷),其他用系統字型(和過去的量測基準一致);
+  qa_viz.py 量第一頁動畫時換全部(JetBrains Mono、Noto Sans TC …),因為動畫排版依賴實際字寬。
+  找的順序:環境變數 NC_FONT_DIR(指向 @fontsource 資料夾)→ /tmp/fs/node_modules/@fontsource
+  沒有的話先裝一次:
+    npm install --prefix /tmp/fs @fontsource/jetbrains-mono @fontsource/noto-sans-tc @fontsource/noto-serif-tc @fontsource/lxgw-wenkai-tc
   找不到本機字型時照常連網;連不上就用系統字型,數字會有幾 px 誤差。
 
 --shots DIR:每頁每寬度存一張整頁截圖(動畫先按 Next 3 次;review 打開解答),給審查者看。
@@ -149,40 +152,59 @@ MEASURE_JS = r"""
 """
 
 
+FONT_FAMS = {'jetbrains-mono': (400, 500, 600, 700), 'noto-sans-tc': (400, 500, 600, 700),
+             'noto-serif-tc': (400, 500, 700), 'lxgw-wenkai-tc': (400, 700)}
+REQUIRED_FAMS = ('jetbrains-mono', 'noto-sans-tc')      # 動畫(工業風)一定要有這兩個
+
+
 def find_font_dir():
+    """回傳 @fontsource 資料夾(底下有 jetbrains-mono/、noto-sans-tc/ …)。"""
     cands = []
     if os.environ.get('NC_FONT_DIR'):
-        cands.append(Path(os.environ['NC_FONT_DIR']))
-    cands.append(Path('/tmp/fs/node_modules/@fontsource/lxgw-wenkai-tc'))
-    for d in cands:
-        if (d / '400.css').exists():
+        d = Path(os.environ['NC_FONT_DIR'])
+        cands += [d, d.parent]          # 舊用法指向單一字型資料夾也接受
+    cands.append(Path('/tmp/fs/node_modules/@fontsource'))
+    for d in cands:    # 至少要有 LXGW(qa_measure 用);qa_viz 另外檢查動畫字型
+        if (d / 'lxgw-wenkai-tc' / '400.css').exists() or all((d / f / '400.css').exists() for f in REQUIRED_FAMS):
             return d
     return None
 
 
-def install_font_routes(page, font_dir):
-    """把 Google Fonts 的請求換成本機 @fontsource 檔案,字型在頁面載入時就到位(動畫才會用對的字型鎖高度)。"""
-    css = re.sub(r'url\(\./files/', 'url(https://fonts.gstatic.com/local/', (font_dir / '400.css').read_text())
+PAGE_FAMS = ('lxgw-wenkai-tc',)   # qa_measure 量整頁:沿用原本的做法,只換 LXGW,其他字型用系統字型(和過去的量測基準一致)
+
+
+def install_font_routes(page, font_dir, families=None):
+    """把 Google Fonts 的請求換成本機 @fontsource 檔案,字型在頁面載入時就到位(動畫才會用對的字型量寬度、鎖高度)。
+    families:要換成本機檔的字型(預設全部,qa_viz 用);其他字型的請求直接擋掉,改用系統字型。"""
+    css = ''
+    for fam, weights in FONT_FAMS.items():
+        if families is not None and fam not in families:
+            continue
+        for w in weights:
+            f = font_dir / fam / f'{w}.css'
+            if f.exists():
+                css += re.sub(r'url\(\./files/', f'url(https://fonts.gstatic.com/local/{fam}/', f.read_text())
 
     def handle(route):
         url = route.request.url
-        if 'fonts.googleapis.com' in url and 'LXGW' in url:
+        if 'fonts.googleapis.com' in url:
             route.fulfill(status=200, content_type='text/css', body=css, headers={'Access-Control-Allow-Origin': '*'})
         elif '/local/' in url:
-            f = font_dir / 'files' / url.rsplit('/', 1)[-1]
+            fam, name = url.split('/local/', 1)[1].split('/', 1)
+            f = font_dir / fam / 'files' / name
             if f.exists():
                 route.fulfill(status=200, content_type='font/woff2', body=f.read_bytes(), headers={'Access-Control-Allow-Origin': '*'})
             else:
                 route.abort()
         else:
-            route.abort()                  # 其他 Google 字型(Noto / JetBrains Mono)連不到,用系統字型
+            route.abort()
     page.route(re.compile(r'https://fonts\.(googleapis|gstatic)\.com/.*'), handle)
 
 
 def open_page(browser, path, width, font_dir):
     page = browser.new_page(viewport={'width': width, 'height': 900})
     if font_dir:
-        install_font_routes(page, font_dir)
+        install_font_routes(page, font_dir, PAGE_FAMS)
     page.goto(path.resolve().as_uri())
     page.wait_for_timeout(700)
     page.evaluate("document.fonts && document.fonts.ready")
@@ -281,7 +303,7 @@ def main():
     pdir = (ROOT / a.problem_dir) if not Path(a.problem_dir).is_absolute() else Path(a.problem_dir)
     widths = [int(w) for w in a.widths.split(',')]
     font_dir = find_font_dir()
-    print('字型:' + ('本機 @fontsource LXGW WenKai TC' if font_dir else '連網 / 系統字型(數字可能有幾 px 誤差)'))
+    print('字型:' + ('本機 @fontsource LXGW WenKai TC(其他用系統字型)' if font_dir else '連網 / 系統字型(數字可能有幾 px 誤差)'))
     shots = Path(a.shots) if a.shots else None
     if shots:
         shots.mkdir(parents=True, exist_ok=True)

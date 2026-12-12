@@ -160,6 +160,11 @@ function init(prefix, input) {
     const band1 = c => SW(c) + GX(c) + L.tagW + maxRow;
     const wideCell = [42, 40, 38, 36].find(c => avail >= band1(c));
     L.narrow = !wideCell;
+    // 窄版還是放不下最寬的膠囊列(等寬字比較寬):膠囊字級往下縮,最小 11px
+    while (L.narrow && maxRow > avail && L.pSize > 11) {
+      L.pSize--; L.pGap = Math.min(L.pGap, 6); maxRow = 0;
+      steps.forEach(s => pillsFor(s).rows.forEach(row => { maxRow = Math.max(maxRow, rowW(row)); }));
+    }
     if (!L.narrow) {
       L.cell = wideCell;
       L.contentW = Math.min(avail, Math.max(band1(L.cell), 520));
@@ -180,7 +185,7 @@ function init(prefix, input) {
       L.RX = L.ox + Math.max(0, (L.contentW - blockW) / 2);
     }
     L.pitch = L.cell + L.gap;
-    L.vSize = L.cell >= 34 ? 16 : (L.cell >= 28 ? 15 : (L.cell >= 25 ? 14 : 13));
+    L.vSize = L.cell >= 34 ? 16 : (L.cell >= 28 ? 15 : (L.cell >= 25 ? 14 : (L.cell >= 22 ? 13 : 12)));
 
     // ── BAND 2:階段列 + 答案(寬版在最下面,窄版搬到最上面)──
     ctx.font = GP.font(15); const headW = ctx.measureText('現在在哪一步').width;
@@ -207,6 +212,7 @@ function init(prefix, input) {
       if (Math.max(...PH_SHORT.map(x => ctx.measureText(x).width)) + 16 > bw) { L.phaseTiny = true; L.phSize = 13; }
       L.phase = [0, 1, 2, 3].map(i => ({ x: L.ox + i * (bw + 6), y: py, w: bw }));
       L.qText = { x: L.ox, y: py + 36, align: 'left' };
+      L.qSize = GP.fitSize(ctx, steps.map(qOf), L.contentW - 2, 14, 11);
       return py + 44;
     }
     let y0 = 20;
@@ -351,7 +357,7 @@ function init(prefix, input) {
 
     // BAND 2 · 階段 + 答案
     if (!L.noHead) GP.title(ctx, '現在在哪一步', L.ox, L.B2_Y);
-    GP.text(ctx, qOf(s), L.qText.x, L.qText.y, { size: 14, color: (s.phase === 1 || s.phase === 2) ? C.blue : C.faint, align: L.qText.align });
+    GP.text(ctx, qOf(s), L.qText.x, L.qText.y, { size: L.qSize || 14, color: (s.phase === 1 || s.phase === 2) ? C.blue : C.faint, align: L.qText.align });
     (L.phaseTiny ? PH_TINY : L.phaseShort ? PH_SHORT : PH_LONG).forEach((lab, i) => {
       const p = L.phase[i], act = s.phase === i;
       GP.rr(ctx, p.x, p.y - PH / 2, p.w, PH, PH / 2, act ? { fill: C.redBg, stroke: C.red, lw: 2 } : { fill: C.cell, stroke: C.line });

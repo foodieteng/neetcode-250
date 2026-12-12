@@ -103,7 +103,7 @@ Write `index.html` / `code.html` / `review.html` yourself, then flip status → 
 python3 scripts/check_classes.py topics/<NN>-<slug>/problems/<pXXX>/*.html   # 必須 0
 python3 scripts/qa_measure.py topics/<NN>-<slug>/problems/<pXXX>              # 必須全部 PASS
 ```
-`qa_measure.py` 量的是過去審查最常抓到的問題(完整清單在腳本開頭):頁面寬度和 P1001 同名頁比、**容器溢出**(`.sc-question`、`.sc-dark-box`、`.sc-insight`、`.sc-formula`、`.sc-section`、考卷紙張 `.ep` 裡任何元素超出容器內容區 > 1px)、陷阱卡(diff 溢出、超出卡片、標籤和編號間距、分數列換行)、段考卷(**先全部故意答錯再交卷**、展開解答後量寬度,答錯才出現的正解 `data-show` 也量得到;程式碼區橫向捲動和縮排、填空格寬度、4 欄選項折行、動畫觀察題高度)、方格動畫每步的 canvas／說明區高度,以及「(提醒)」行內 `<code>` 超過 24 字元。**沒有全部 PASS 不要開審查 agent**;「(提醒)」開頭的項目不算 FAIL,但新題要順手修掉。字型備援寫在腳本開頭:雲端連不到 Google Fonts 時先 `npm install --prefix /tmp/fs @fontsource/lxgw-wenkai-tc`(或設 `NC_FONT_DIR`)。
+`qa_measure.py` 量的是過去審查最常抓到的問題(完整清單在腳本開頭):頁面寬度和 P1001 同名頁比、**容器溢出**(`.sc-question`、`.sc-dark-box`、`.sc-insight`、`.sc-formula`、`.sc-section`、考卷紙張 `.ep` 裡任何元素超出容器內容區 > 1px)、陷阱卡(diff 溢出、超出卡片、標籤和編號間距、分數列換行)、段考卷(**先全部故意答錯再交卷**、展開解答後量寬度,答錯才出現的正解 `data-show` 也量得到;程式碼區橫向捲動和縮排、填空格寬度、4 欄選項折行、動畫觀察題高度)、方格動畫每步的 canvas／說明區高度,以及「(提醒)」行內 `<code>` 超過 24 字元。**沒有全部 PASS 不要開審查 agent**;「(提醒)」開頭的項目不算 FAIL,但新題要順手修掉。字型備援寫在腳本開頭:雲端連不到 Google Fonts 時先 `npm install --prefix /tmp/fs @fontsource/jetbrains-mono @fontsource/noto-sans-tc @fontsource/noto-serif-tc @fontsource/lxgw-wenkai-tc`(或設 `NC_FONT_DIR` 指向 `@fontsource` 資料夾)。
 
 > 實際教訓(P1043):D-1 之後又跑了三輪審查,找到的問題大多是 360 / 320 寬時行內 `<code>` 太長、或半形標點緊貼 `<code>` 不能換行,造成文字超出框。當時 `qa_measure.py` 只量整頁寬度,所以送審前沒抓到。現在容器溢出算 FAIL:**主線程寫完三頁就先跑 `qa_measure.py`,修到全部 PASS 再開 D-1**,不要把這類問題留給審查者。
 > **舊頁面(包括範本 P1035、P1001、P739)在 390 以下也會被容器溢出抓到 FAIL** —— 範本是看「長什麼樣子」,行內長算式不要照抄;重做舊題時照 Push 前檢查清單第 4 點一起修。
@@ -167,7 +167,7 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
 4. **🔴 MANDATORY: the C++ on the page is the exact code PHASE A1 compiled and ran** (scratch dir `/tmp/nc-check/<pid>/`, never committed): every official example + an edge case (empty, single element, all-equal, max constraint), via a tiny `main()` around the LeetCode signature. Two implementations on the page → both compiled, both agree. Can't reproduce an expected output → fix the code before writing the page. No dead placeholder lines (`if (!(cond && 1)) {}`, `// 見下方`). Any `// OUTPUT` / hand-trace must match what the binary prints.
 
 5. **If the algorithm benefits from animation**, write `assets/js/viz/<pid>-<algo>.js`. (Delegate to PHASE B1 — hand the agent this section verbatim plus step 6.)
-   - **Theme: 方格筆記本 (grid-paper) — default for every new animation.** Files, markup, palette, responsive layout and clarity rules are in the **🟦 方格筆記本動畫主題** section below; start from `assets/js/viz/p1001-illumination.js`.
+   - **Theme: 方格筆記本 (grid-paper) · 工業風字體 — default for every new animation.** Files, markup, palette, responsive layout and clarity rules are in the **🟦 方格筆記本動畫主題** section below; start from `assets/js/viz/p1001-illumination.js`.
    - Step-by-step state machine driven by Reset / Prev / Play / Next
    - **🎬 每個寫法兩支動畫:一般情況 + edge case(required).** 概念頁「動畫演示」每個寫法都放兩支,順序固定:
      | 順序 | 動畫 | 輸入 | 要讓人看懂什麼 |
@@ -264,21 +264,28 @@ A subagent that is asked to "verify X" will happily report "X 安全" from a pla
 
 ## 🟦 方格筆記本動畫主題(Grid-paper theme — default for every animation)
 
-The user picked this look after comparing 14 note styles: rounded cells, handwritten font, red-underlined headings, yellow highlighter. **白底、不畫方格**(使用者 2026-12-06 決定:動畫卡片改成純白紙,和段考卷、陷阱卡同一種白;名稱「方格筆記本」沿用,但卡片上沒有方格)。**Every new animation uses it.** Older animations stay as they are unless the user asks to convert them.
+The user picked this look after comparing 14 note styles: red-underlined headings, yellow highlighter, clear phase strip. **白底、不畫方格**(使用者 2026-12-06 決定:動畫卡片改成純白紙,和段考卷、陷阱卡同一種白;名稱「方格筆記本」沿用,但卡片上沒有方格)。**Every new animation uses it.** Older animations stay as they are unless the user asks to convert them.
+
+**第一頁動畫 = 工業風字體(使用者 2026-12-12 決定,和頁面其他區塊一致):** 第一頁的動畫卡不再用手寫字和圓角。
+- **字型:** canvas 裡英數用 JetBrains Mono、中文落到 Noto Sans TC(`GP.font` 自動給);說明區內文 Noto Sans TC;按鈕、步數、卡片標題、說明開頭的 `.gp-cue` 用 JetBrains Mono。**不要載入 LXGW WenKai TC**。
+- **形狀:** 卡片、格子、膠囊標籤、按鈕一律 2px 直角(`GP.rr` 在工業風下自動把圓角壓到 2px,各題 JS 照常傳半徑即可)。圓形節點(`ctx.arc`)維持圓形。
+- **卡片外觀:** 外框 1px `var(--sc-line)`;卡片標題 = 等寬粗體 + 紅色 3px 左邊線;按鈕 = 頁面的 `.sc-btn`(等寬大寫 RESET / PREV / PLAY / NEXT,PLAY 紅底白字);`.gp-cue` = 紅色等寬粗體(沒有底線)。canvas 內的小標題(`GP.title`)保留紅色底線。
+- **誰決定用哪一種:** `_gridpaper.js` 載入時看頁面上有沒有 `.sc-viz--grid`:有 → 工業風(第一頁);沒有 → 原本的手寫風(第三頁考卷 `.ep-viz` 動畫,維持霞鶩文楷 + 圓角)。各題 JS 不用判斷。
+- **等寬字比較寬,排版要量:** 窄版放不下的膠囊列要縮字級(最小 11px,範例:P1035 / P1043 / P1073 的 `layout()`:`while (L.narrow && maxRow > avail && L.pSize > 11) …`),長句用 `GP.fitSize(ctx, texts, maxW, size, min)` 找放得下的字級(範例:P1043 的查詢列、P1015 的算式),也可以在精簡版拿掉 `=`、`→` 兩邊的空格(P1073)。`GP.title` 超出畫布右邊時會自己縮字。兩個不同顏色的字要緊貼時(例:「1,4」),逗號用圖形畫,不要用 `fillText`(P1015 的 `comma()`),不然量測會判成文字太近。
 
 ### Files (already in the repo)
 
 | Repo path | Role |
 | --- | --- |
-| `assets/css/viz-gridpaper.css` | Theme for the `.sc-viz` card only (plain white paper `#ffffff`, no grid; handwritten title/buttons/label, mobile rules). Page chrome stays study-card. |
-| `assets/js/viz/_gridpaper.js` | Shared canvas helper `window.GP`: palette `GP.C`, `GP.font`, `GP.clear`, `GP.rr` (rounded box), `GP.pill`, `GP.text`, `GP.title` (red underline), `GP.cross`, `GP.ready` (wait for the handwriting font). |
+| `assets/css/viz-gridpaper.css` | Theme for the `.sc-viz` card only (plain white paper `#ffffff`, no grid; industrial title/buttons/label: JetBrains Mono + Noto Sans TC, 2px corners; mobile rules). Page chrome stays study-card. |
+| `assets/js/viz/_gridpaper.js` | Shared canvas helper `window.GP`: palette `GP.C`, `GP.font`, `GP.clear`, `GP.rr` (box; 2px corners on page 1), `GP.pill`, `GP.text`, `GP.title` (red underline, auto-shrinks to fit), `GP.cross`, `GP.fitSize` (largest size that fits), `GP.ready` (wait for the fonts), `GP.industrial`. |
 | `assets/js/viz/<pid>-<algo>.js` | The problem's animation. **Start from `assets/js/viz/p1001-illumination.js`** — the canonical example (simulated `steps[]` that follow the user's exact code, short-circuit reads included → `pillsFor()` → measured `layout(w)` → `draw()`). P1001 是單一實例(`viz-*`);新題把整段包成 `function init(prefix, input) { … }`,所有 `getElementById('viz-…')` 改成 `getElementById(prefix + '-…')`,檔案最後呼叫兩次(一般 + edge,見 step 5 · 🎬)。 |
 
 Markup(一般 + edge 兩個區塊,前綴見 step 5):
 
 ```html
-<!-- <head>: add LXGW WenKai TC to the Google Fonts URL, then the theme css after study-card.css -->
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&family=LXGW+WenKai+TC:wght@400;700&display=swap" />
+<!-- <head>: the normal study-card fonts (no LXGW), then the theme css after study-card.css -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
 <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
 <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
 
@@ -338,7 +345,7 @@ This theme **replaces the 620px floor + horizontal scroll rule** for its canvase
 
 ### Clarity rules (what makes it 易懂)
 
-1. **Label = cue + sentence.** `#viz-label` starts with `<span class="gp-cue">查詢 2 (0,1) · ① 先問</span><br>` (red underline), then 1–2 sentences. Key numbers are wrapped in `<mark>` (yellow). **Wrap every equation in `<span class="gp-nw">`** (`列0 = 1`, `答 <mark>1</mark>`, `行4 1→0`), so a phone never breaks it into "列 / 0 = 1".
+1. **Label = cue + sentence.** `#viz-label` starts with `<span class="gp-cue">查詢 2 (0,1) · ① 先問</span><br>` (red mono bold), then 1–2 sentences. Key numbers are wrapped in `<mark>` (yellow). **Wrap every equation in `<span class="gp-nw">`** (`列0 = 1`, `答 <mark>1</mark>`, `行4 1→0`), so a phone never breaks it into "列 / 0 = 1". The same `gp-nw` span works in the card title (`<span class="gp-nw">nums1 = [1,4,2]</span>，<span class="gp-nw">nums2 = …</span>`, full-width ，between them).
 2. **One phase strip per algorithm.** Name the 3–4 phases the code actually has (e.g. 登記 / ① 先問 / ② 掃 9 格 / ③ 關燈). Exactly one is active per step. When the user can't see which phase is running, the animation fails its job.
 3. **Show what is being asked, not only the answer.** For example, draw the 4 lines through the queried cell when checking them, and colour the looked-up counters green or red.
 4. **Blue = found or changed this step,** on both the structure (ring) and the state panel (pill), so the eye links them.
@@ -463,7 +470,7 @@ Pager: PREV → `code.html` / NEXT → `../../index.html` ("↑ 回 <NN> 分類"
 
 ## Required `<head>` includes per page
 
-Copy the `<head>` of the matching canonical page (`topics/01-arrays-hashing/problems/p1001/`) and change only the title. Base: Google Fonts (Noto Sans TC / Noto Serif TC / JetBrains Mono) + `../../../../assets/css/study-card.css`, `<body class="study-card">`. Extras per page: `index.html` adds LXGW WenKai TC + `viz-gridpaper.css` and, at the end of `<body>`, `_gridpaper.js` then `<pid>-<algo>.js` (theme *Markup*); `code.html` adds `pitfall-card.css`; `review.html` adds LXGW WenKai TC + `exam-paper.css` and the three scripts in PAGE 3. **Do NOT load** `tokens.css`, `base.css`, `components.css`, `problem.css`, or any Prism script — code is highlighted with manual `<span class="k/t/f/s/n/c/p">` token spans.
+Copy the `<head>` of the matching canonical page (`topics/01-arrays-hashing/problems/p1001/`) and change only the title. Base: Google Fonts (Noto Sans TC / Noto Serif TC / JetBrains Mono) + `../../../../assets/css/study-card.css`, `<body class="study-card">`. Extras per page: `index.html` adds `viz-gridpaper.css` (no LXGW — page 1 animations use the industrial fonts) and, at the end of `<body>`, `_gridpaper.js` then `<pid>-<algo>.js` (theme *Markup*); `code.html` adds `pitfall-card.css`; `review.html` adds LXGW WenKai TC + `exam-paper.css` and the three scripts in PAGE 3. **Do NOT load** `tokens.css`, `base.css`, `components.css`, `problem.css`, or any Prism script — code is highlighted with manual `<span class="k/t/f/s/n/c/p">` token spans.
 
 ## C++ code layout — LeetCode editor style, automatic (user's preference)
 
@@ -523,7 +530,7 @@ Restrained industrial-mono look. **The palette is exactly three layers:**
 
 1. **Trace blocks must not have `language-cpp`** — trace text has Chinese + arrows.
 2. **No "Variants / 延伸題" section** — they belong in the 考卷 (一、單選題 的變形應用題).
-3. **New animations use the grid-paper theme** (transparent canvas over the card's white paper, rounded cells, handwritten labels) — not dark outlined cells, and no grid lines.
+3. **New animations use the grid-paper theme** (transparent canvas over the card's white paper, 2px-corner cells, JetBrains Mono + Noto Sans TC labels on page 1) — not dark outlined cells, no grid lines, no handwriting font on page 1.
 4. **Re-run the generator** after any change to `PROBLEMS` / `CHAPTERS` — sidebars desync silently otherwise.
 5. **SVG `<text>` cannot contain `<strong>`/HTML tags** — use `<tspan font-weight="700">`. Screenshot-check figures.
 6. **`mock.script.json` entries and `mock.html` `.turn` blocks bind by index** — same count, same order. After any transcript edit re-run `make_mock_audio.py`; never hand-edit `window.MOCK_CUES`. Never commit an unheard mp3.

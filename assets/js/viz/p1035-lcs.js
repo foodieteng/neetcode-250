@@ -148,6 +148,8 @@ function init(prefix, input) {
     if (!wideCell) { maxRow = widest(true); L.compact = true; wideCell = [42, 40, 38, 36].find(c => avail >= band1(c)); }
     if (!wideCell) { maxRow = widest(false); L.compact = false; if (maxRow > avail) { L.compact = true; maxRow = widest(true); } }
     L.narrow = !wideCell;
+    // 窄版還是放不下最寬的膠囊列(等寬字比較寬):膠囊字級往下縮,最小 11px
+    while (L.narrow && maxRow > avail && L.pSize > 11) { L.pSize--; L.pGap = Math.min(L.pGap, 6); maxRow = widest(L.compact); }
     if (!L.narrow) {
       L.cell = wideCell;
       L.contentW = Math.min(avail, Math.max(band1(L.cell), 520));
