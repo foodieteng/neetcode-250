@@ -381,6 +381,7 @@ RATING_NOTES = {
     ],
     '14': [
         ('p1035','Uncrossed Lines',                              'uncrossed-lines',                              'med', 'done'),
+        ('p1092','Shortest Common Supersequence',                'shortest-common-supersequence',                'hard','done'),
     ],
     '17': [
         ('p1015','Smallest Integer Divisible by K',               'smallest-integer-divisible-by-k',               'med', 'done'),

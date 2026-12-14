@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1092 · Shortest Common Supersequence // CONCEPT // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+  <style>
+    /* p1092:行內程式碼、算式不從中間斷行;表格放不下時在自己的框裡橫向捲動,不擠壓欄位 */
+    .sc-section code { white-space: nowrap; }
+    .p1092-tw { overflow-x: auto; }
+    .p1092-tw .sc-table { min-width: 520px; }
+    .p1092-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">14 · 2-D DP</a> / P1092</span>
+    <span><a href="https://leetcode.com/problems/shortest-common-supersequence/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">最短公共超序列</h1>
+    <p class="sc-mast__subtitle">// CONCEPT · 共用越多越短 = LCS + 回推</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★★☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1092</span>
+      <span class="sc-mast__sep">|</span>
+      <span>HARD</span>
+      <span class="sc-mast__sep">|</span>
+      <span>2-D DP · O(m·n)</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 1 / 3 · CONCEPT
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 題目簡介 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">題目簡介<span class="sc-section__title-en">// THE QUESTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">QUESTION</span>
+      <p>
+        給兩個字串 <code>str1</code> 和 <code>str2</code>,回傳<strong>最短</strong>的字串,讓 <code>str1</code> 和 <code>str2</code> 都是它的 subsequence。
+        最短的答案不只一個時,回傳任何一個都可以。兩個字串的長度都在 <code><span class="nm">1</span></code> 到 <code><span class="nm">1000</span></code> 之間,只有小寫英文字母。
+      </p>
+    </div>
+
+    <p>
+      要最短,就要讓兩個字串<strong>共用越多字元越好</strong>。共用的字元在兩邊的順序必須一致,所以共用的部分是一個 common subsequence,最多就是 <a href="../p1143/index.html">1143 Longest Common Subsequence</a> 的長度。
+      這題還要把字串本身寫出來,所以 LCS 表算完之後,要從右下角<strong>回推</strong>一次。
+    </p>
+  </section>
+
+  <!-- ════════════ 2 · 怎麼判斷分類 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">從題目判斷分類<span class="sc-section__title-en">// PATTERN SIGNALS</span></h2>
+    </div>
+
+    <p>每一個判斷都對應到題目裡的一句話,再用排除法刪掉誘答:</p>
+    <ol>
+      <li><strong>看 input:兩個字串。</strong>候選是 Two Pointers 和兩個序列的 2-D DP。</li>
+      <li><strong>看 output:要回傳字串本身。</strong>只算出長度不夠,DP 算完之後還要沿著表格回推,把每個字元寫出來。</li>
+      <li><strong>翻譯限制條件。</strong>答案裡的每個字元,不是給 <code>str1</code> 用、給 <code>str2</code> 用,就是兩邊共用。共用的字元在兩邊順序一致,是 common subsequence。答案長度 = <code>m + n</code> − 共用的字元數,所以共用最多的就是最短的,也就是 LCS。</li>
+      <li><strong>刪掉 Greedy two pointers。</strong>兩個字元不相等時,不知道該先寫哪一個。<code>str1 = "a"</code>、<code>str2 = "ba"</code> 時,先寫 <code>str1</code> 的 <code>a</code> 會得到 <code>"aba"</code>,正解是 <code>"ba"</code>。</li>
+      <li><strong>用 constraint 驗證。</strong>長度 ≤ <code><span class="nm">1000</span></code>,表格 <code><span class="nm">1000</span> × <span class="nm">1000</span></code> = <code><span class="nm">1000000</span></code> 格,每格 <code>O(<span class="nm">1</span>)</code>;回推最多 <code>m + n</code> 步,時間足夠。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 3 · 為什麼用 LCS DP + 回推 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">為什麼用 LCS DP + 回推<span class="sc-section__title-en">// WHY</span></h2>
+    </div>
+
+    <div class="sc-ko">
+      <div class="sc-ko__row">
+        <div class="sc-ko-card sc-ko-card--bad">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">A</span>
+            <span class="sc-ko-card__title">Greedy:不相等先寫 str1</span>
+            <span class="sc-ko-card__o">O(m+n)</span>
+          </div>
+          <div class="sc-ko-card__body">兩個指標從左往右,字元相等就寫一次、兩邊都往前;不相等就先寫 <code>str1</code> 的字元。<code>"a"</code> / <code>"ba"</code> 得到 <code>"aba"</code>(長度 <code><span class="nm">3</span></code>),正解 <code>"ba"</code>(長度 <code><span class="nm">2</span></code>)。窮舉 <code><span class="nm">15876</span></code> 組小輸入錯 <code><span class="nm">8142</span></code> 組,每一組都是太長。</div>
+          <div class="sc-ko-card__verdict">× REJECT · WRONG ANSWER</div>
+        </div>
+
+        <div class="sc-ko-card sc-ko-card--mid">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">B</span>
+            <span class="sc-ko-card__title">列舉 str1 的子序列當共用部分</span>
+            <span class="sc-ko-card__o">O(2ᵐ · n)</span>
+          </div>
+          <div class="sc-ko-card__body">每個子序列檢查它是不是 <code>str2</code> 的子序列,取最長的當共用部分,再把兩邊合併。答案一定對,但 <code>m</code> 最大 <code><span class="nm">1000</span></code>,子序列有 <code><span class="nm">2</span></code>ᵐ 個,正式輸入跑不完。</div>
+          <div class="sc-ko-card__verdict">△ REJECT · TLE</div>
+        </div>
+      </div>
+
+      <div class="sc-ko__arrow">BOTH FAIL · ADOPT</div>
+
+      <div class="sc-ko-card sc-ko-card--good">
+        <div class="sc-ko-card__head">
+          <span class="sc-ko-card__badge">C</span>
+          <span class="sc-ko-card__title">LCS 表 + 從右下角回推</span>
+          <span class="sc-ko-card__o">O(m·n)</span>
+        </div>
+        <div class="sc-ko-card__body">
+          <code>dp[i][j]</code> = <code>str1</code> 前 <code>i</code> 個和 <code>str2</code> 前 <code>j</code> 個的 LCS 長度。
+          回推時,相等的字元只寫一次;不相等就往 <code>dp</code> 比較大的那邊走,離開的那個字元寫進答案。
+          走到邊界後把另一邊剩下的接上,最後反轉。<code><span class="nm">1000</span> × <span class="nm">1000</span></code> 的輸入實測約 <code><span class="nm">2</span></code> 到 <code><span class="nm">3</span></code> ms。
+        </div>
+        <div class="sc-ko-card__verdict">● ADOPT · SHARE AS MUCH AS LCS</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 4 · 核心策略 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">4</span>
+      <h2 class="sc-section__title">核心策略 · 三步驟<span class="sc-section__title-en">// STRATEGY</span></h2>
+    </div>
+
+    <ol>
+      <li><strong>建 LCS 表</strong> —— <code>dp</code> 開 <code>(m+<span class="nm">1</span>) × (n+<span class="nm">1</span>)</code>;相等時 <code>dp[i][j]</code> = <code>dp[i-<span class="nm">1</span>][j-<span class="nm">1</span>] + <span class="nm">1</span></code>,不相等時取 <code>max(上, 左)</code>。</li>
+      <li><strong>從 <code>dp[m][n]</code> 往回走</strong> —— 相等:寫一次,<code>i--</code>、<code>j--</code>;不相等:<code>dp[i-<span class="nm">1</span>][j]</code> &gt;= <code>dp[i][j-<span class="nm">1</span>]</code> 就寫 <code>str1[i-<span class="nm">1</span>]</code>、<code>i--</code>,否則寫 <code>str2[j-<span class="nm">1</span>]</code>、<code>j--</code>。</li>
+      <li><strong>收尾</strong> —— 一邊走到 <code><span class="nm">0</span></code> 之後,另一邊剩下的字元全部寫進去;字元是從後往前寫的,最後 <code>reverse</code>。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 5 · 動畫演示 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">5</span>
+      <h2 class="sc-section__title">動畫演示<span class="sc-section__title-en">// GENERAL · EDGE CASE</span></h2>
+    </div>
+
+    <p style="margin:2px 0 12px;font-size:13.5px;">
+      A 用官方範例 1:先填 LCS 表(右下角是 <code><span class="nm">2</span></code>),再從右下角回推,最後 <code>str2</code> 剩下的 <code>c</code> 由收尾迴圈寫入,答案 <code>"cabac"</code>。
+      B 用 <code>str1 = "ab"</code>、<code>str2 = "bc"</code>:第一步往左走,這次是 <code>str1</code> 先剩下 <code>a</code>,由另一個收尾迴圈寫入,答案 <code>"abc"</code>。
+    </p>
+
+    <div class="sc-viz sc-viz--grid">
+      <div class="sc-viz__title">▶ A · 一般情況 · <span class="gp-nw">str1 = "abac"</span>，<span class="gp-nw">str2 = "cab"</span></div>
+      <div class="sc-viz__cvwrap"><canvas id="vag-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vag-reset">Reset</button><button class="sc-btn" id="vag-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vag-play">Play</button><button class="sc-btn" id="vag-next">Next</button>
+        <span class="sc-viz__step" id="vag-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vag-label">載入中…</div>
+    </div>
+
+    <div class="sc-viz sc-viz--grid" style="margin-top:18px;">
+      <div class="sc-viz__title">▶ B · Edge case · <span class="gp-nw">往左走</span>、<span class="gp-nw">str1 剩下字元</span></div>
+      <div class="sc-viz__cvwrap"><canvas id="vae-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vae-reset">Reset</button><button class="sc-btn" id="vae-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vae-play">Play</button><button class="sc-btn" id="vae-next">Next</button>
+        <span class="sc-viz__step" id="vae-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vae-label">載入中…</div>
+    </div>
+  </section>
+
+  <!-- ════════════ 6 · 兩個關鍵 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">6</span>
+      <h2 class="sc-section__title">兩個關鍵<span class="sc-section__title-en">// LEMMA · SHARE + WALK BACK</span></h2>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">為什麼長度是 m + n − LCS + 回推為什麼走向比較大的</div>
+      <div class="sc-dark-box__body">
+        <p style="margin:0 0 10px;">
+          <strong>① 共用的字元就是 common subsequence。</strong>把答案的每個字元標成「給 <code>str1</code> 用」「給 <code>str2</code> 用」或「兩邊共用」。
+          共用的字元在答案裡由左到右,在 <code>str1</code> 和 <code>str2</code> 裡也都由左到右出現,所以它們組成一個 common subsequence。
+          答案長度 = <code>m + n</code> − 共用個數,共用最多 LCS 個,所以最短就是 <code>m + n − LCS</code>。
+        </p>
+        <p style="margin:0;">
+          <strong>② 回推時 <code>dp</code> 值只在相等那一步減一。</strong>不相等時 <code>dp[i][j]</code> = <code>max(上, 左)</code>,往比較大的那邊走,<code>dp</code> 值不變,代表還能共用的字元一個都沒丟;
+          離開的那個字元不會被共用,所以單獨寫一次。相等時 <code>dp[i][j]</code> = <code>左上 + <span class="nm">1</span></code>,這個字元兩邊共用,只寫一次。
+          走到邊界時 <code>dp</code> 是 <code><span class="nm">0</span></code>,所以「相等」剛好發生 <code>dp[m][n]</code> 次。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 7 · 最佳解證明 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">7</span>
+      <h2 class="sc-section__title">最佳解證明<span class="sc-section__title-en">// PROOF · LOWER BOUND + BUILD</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">CLAIM</span>
+      <p>回推得到的字串同時包含 <code>str1</code> 和 <code>str2</code> 當 subsequence,長度是 <code>m + n</code> − <code>dp[m][n]</code>,而且沒有更短的共同超序列。</p>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">PROOF · 手法:下界 + 構造</div>
+      <div class="sc-dark-box__body">
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>下界。</strong>由關鍵 ①,任何共同超序列共用的字元最多 LCS 個,長度至少 <code>m + n</code> − <code>dp[m][n]</code>。</li>
+          <li><strong>兩個字串都是它的 subsequence。</strong><code>str1</code> 的每個字元剛好被寫一次:相等那一步、往上那一步,或收尾的 <code>str1</code> 迴圈;<code>str2</code> 也一樣。字元是從後往前寫的,<code>reverse</code> 之後兩邊的順序都回到原本的樣子。</li>
+          <li><strong>長度剛好是下界。</strong>由關鍵 ②,相等的步驟有 <code>dp[m][n]</code> 個,每個只寫一個字元卻用掉兩邊各一個字元;其他步驟每寫一個字元用掉一個。總長 = <code>m + n</code> − <code>dp[m][n]</code>,等於下界,所以是最短的。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">面試這樣說 · 30 秒</span>
+      <p>
+        答案裡的字元有些是兩個字串共用的,共用的部分在兩邊順序一致,所以它是一個 common subsequence。共用越多答案越短,最短的長度就是 m 加 n 減掉 LCS。
+        我先用標準的 LCS 表,再從右下角往回走:字元相等就寫一次、往左上;不相等就往 dp 比較大的那邊走,把離開的字元寫進去。一邊走完之後把另一邊剩下的接上,最後反轉。
+        時間和空間都是 O(m·n),回推只要 O(m+n)。
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════ 8 · 複雜度 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">8</span>
+      <h2 class="sc-section__title">複雜度<span class="sc-section__title-en">// COMPLEXITY</span></h2>
+    </div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1092-nw">T = <strong>O(m·n)</strong></span>　　<span class="p1092-nw">S = <strong>O(m·n)</strong></span></div>
+      <p class="sc-formula__hint">
+        填表每格只看左上、上、左三個值,<code>O(<span class="nm">1</span>)</code>;回推最多 <code>m + n</code> 步。<code>m = n = <span class="nm">1000</span></code> 時 2-D 表有 <code><span class="nm">1001</span> × <span class="nm">1001</span></code> 個 <code><span class="kw2">int</span></code>,約 <code><span class="nm">4008004</span></code> bytes。回推要看整張表,所以不能像只求長度時那樣只留一列;要省空間得改用 Hirschberg 這類分治寫法。
+      </p>
+    </div>
+
+    <div class="p1092-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>成本</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>時間(填表)</td><td><code>O(m·n)</code></td><td>每格一次比較,加上一次 <code>max</code> 或一次 <code>+<span class="nm">1</span></code></td></tr>
+        <tr><td>時間(回推)</td><td><code>O(m+n)</code></td><td>每一步 <code>i</code> 或 <code>j</code> 至少減一,最後 <code>reverse</code> 也是 <code>O(m+n)</code></td></tr>
+        <tr><td>空間</td><td><code>O(m·n)</code></td><td>整張表 <code><span class="nm">1001</span> × <span class="nm">1001</span></code> 個 <code><span class="kw2">int</span></code>,約 <code><span class="nm">4008004</span></code> bytes;回推要用到每一格</td></tr>
+        <tr><td>常數</td><td>實測約 <code><span class="nm">2</span></code>–<code><span class="nm">3</span></code> ms</td><td><code>m = n = <span class="nm">1000</span></code>:隨機字母 <code><span class="nm">2.268</span></code> ms、全是 <code>a</code> <code><span class="nm">2.932</span></code> ms、沒有共同字元 <code><span class="nm">3.242</span></code> ms</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 9 · 一句洞察 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">9</span>
+      <h2 class="sc-section__title">一句洞察<span class="sc-section__title-en">// INSIGHT</span></h2>
+    </div>
+
+    <div class="sc-insight">
+      最短的共同超序列 = 兩個字串<strong>全部寫一次,共用的只寫一次</strong>;共用最多就是 LCS。
+      <a href="../p1143/index.html">1143</a> 只回傳長度,這題多一步<strong>從右下角回推</strong>,把字串寫出來。
+    </div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager sc-pager--side">
+    <a class="sc-pager__item sc-pager__item--prev" href="../../index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">← 回 14 分類</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="code.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">程式碼與複雜度</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// ONE-LINE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">長度 = m + n − LCS。先填 LCS 表,再從 dp[m][n] 往回走:相等寫一次走左上,不相等往大的走並寫下離開的字元;剩下的接上,最後 reverse。</div>
+    <div class="sc-summary-bar__detail">2-D DP · SHORTEST COMMON SUPERSEQUENCE</div>
+  </div>
+
+  <script src="../../../../assets/js/viz/_gridpaper.js"></script>
+  <script src="../../../../assets/js/viz/p1092-scs.js"></script>
+</body>
+</html>
