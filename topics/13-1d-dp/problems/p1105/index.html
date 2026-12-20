@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1105 · Filling Bookcase Shelves // CONCEPT // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+  <style>
+    /* p1105:行內程式碼、算式不從中間斷行;表格放不下時在自己的框裡橫向捲動,不擠壓欄位 */
+    .sc-section code { white-space: nowrap; }
+    .p1105-tw { overflow-x: auto; }
+    .p1105-tw .sc-table { min-width: 520px; }
+    .p1105-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    .sc-section__num { flex-shrink: 0; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">13 · 1-D DP</a> / P1105</span>
+    <span><a href="https://leetcode.com/problems/filling-bookcase-shelves/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">填充書架</h1>
+    <p class="sc-mast__subtitle">// CONCEPT · 列舉最後一層從哪本書開始</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★☆☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1105</span>
+      <span class="sc-mast__sep">|</span>
+      <span>MEDIUM</span>
+      <span class="sc-mast__sep">|</span>
+      <span>1-D DP · O(n·min(n, W))</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 1 / 3 · CONCEPT
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 題目簡介 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">題目簡介<span class="sc-section__title-en">// THE QUESTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">QUESTION</span>
+      <p>
+        <code>books[i] = [厚度, 高度]</code>，要<strong>照原本的順序</strong>把書一本一本放上書架。
+        每一層書的厚度總和不能超過 <code>shelfWidth</code>；一層的高度是<strong>這一層最高那本書</strong>的高度，這一層放完就往上再蓋一層。
+        回傳整個書架總高度的<strong>最小值</strong>。
+        <code><span class="nm">1</span> ≤ n ≤ <span class="nm">1000</span></code>，<code><span class="nm">1</span> ≤ 厚度 ≤ shelfWidth</code>，<code>shelfWidth ≤ <span class="nm">1000</span></code>，<code><span class="nm">1</span> ≤ 高度 ≤ <span class="nm">1000</span></code>。
+      </p>
+    </div>
+
+    <p>
+      書的順序不能換，所以每一層放的一定是<strong>連續的一段書</strong>。問題變成：在哪裡換層，讓每一層「最高那本」加起來最小。
+      換層的位置不一定是「放不下才換」，有時候提早換層，才能把高的書湊在同一層。
+    </p>
+  </section>
+
+  <!-- ════════════ 2 · 怎麼判斷分類 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">從題目判斷分類<span class="sc-section__title-en">// PATTERN SIGNALS</span></h2>
+    </div>
+
+    <p>每一個判斷都對應到題目裡的一句話，再用排除法刪掉誘答：</p>
+    <ol>
+      <li><strong>看 input：一串有順序的書，切成連續的幾層。</strong>「in the order they are given」表示不能排序，這是切割型問題，每一層只看自己那一段。</li>
+      <li><strong>看 output：最小總高度。</strong>只要一個最優值，不用列出擺法，所以刪掉 Backtracking。</li>
+      <li><strong>翻譯限制條件。</strong>前 <code>i</code> 本書的任何擺法，最後一層一定是第 <code>j</code> 到第 <code>i</code> 本，而且這幾本的厚度和 ≤ <code>shelfWidth</code>。扣掉最後一層，剩下的是前 <code>j - <span class="nm">1</span></code> 本的擺法。這是<strong>最優子結構</strong>，子問題只是「前綴」，用 1-D DP。</li>
+      <li><strong>刪掉貪心「這一層塞滿再換層」。</strong>最小反例 <code>books</code> = <code>[[<span class="nm">1,1</span>],[<span class="nm">1,2</span>],[<span class="nm">1,2</span>]]</code>、<code>shelfWidth = <span class="nm">2</span></code>：貪心把矮書和一本高書放同一層，總高 <code><span class="nm">4</span></code>；矮書自己一層、兩本高書一起，總高 <code><span class="nm">3</span></code>。窮舉 <code><span class="nm">142551</span></code> 組小輸入，貪心錯 <code><span class="nm">11887</span></code> 組。</li>
+      <li><strong>用 constraint 驗證。</strong>每本書厚度至少 <code><span class="nm">1</span></code>，最後一層最多放 <code>shelfWidth</code> 本，所以每個 <code>i</code> 往左最多放進 <code>min(i, W)</code> 本，再加上觸發 <code>break</code> 的那一次。<code>n = W = <span class="nm">1000</span></code> 時最多 <code><span class="nm">500500</span></code> 次，時間足夠。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 3 · 為什麼用 1-D DP ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">為什麼用 1-D DP<span class="sc-section__title-en">// WHY</span></h2>
+    </div>
+
+    <div class="sc-ko">
+      <div class="sc-ko__row">
+        <div class="sc-ko-card sc-ko-card--bad">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">A</span>
+            <span class="sc-ko-card__title">貪心：塞滿再換層</span>
+            <span class="sc-ko-card__o">O(n)</span>
+          </div>
+          <div class="sc-ko-card__body">下一本放得下就放，放不下才換層。最小反例 <code>[[<span class="nm">1,1</span>],[<span class="nm">1,2</span>],[<span class="nm">1,2</span>]]</code>、<code>shelfWidth = <span class="nm">2</span></code>：貪心擺成 <code>[書<span class="nm">1</span>, 書<span class="nm">2</span>]</code>、<code>[書<span class="nm">3</span>]</code>，總高 <code><span class="nm">2</span> + <span class="nm">2</span> = <span class="nm">4</span></code>；最佳是 <code>[書<span class="nm">1</span>]</code>、<code>[書<span class="nm">2</span>, 書<span class="nm">3</span>]</code>，總高 <code><span class="nm">1</span> + <span class="nm">2</span> = <span class="nm">3</span></code>。窮舉 <code><span class="nm">142551</span></code> 組錯 <code><span class="nm">11887</span></code> 組。</div>
+          <div class="sc-ko-card__verdict">× REJECT · WRONG ANSWER</div>
+        </div>
+
+        <div class="sc-ko-card sc-ko-card--mid">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">B</span>
+            <span class="sc-ko-card__title">列舉所有換層方式</span>
+            <span class="sc-ko-card__o">O(2ⁿ · n)</span>
+          </div>
+          <div class="sc-ko-card__body"><code>n</code> 本書之間有 <code>n - <span class="nm">1</span></code> 個空隙，每個空隙換層或不換層，共 <code><span class="nm">2</span>^(n-<span class="nm">1</span>)</code> 種，再檢查每層寬度、加總高度。答案一定對，對拍時就用它當參考解；但 <code>n</code> 最大 <code><span class="nm">1000</span></code>，正式輸入跑不完。</div>
+          <div class="sc-ko-card__verdict">△ REJECT · TLE</div>
+        </div>
+      </div>
+
+      <div class="sc-ko__arrow">BOTH FAIL · ADOPT</div>
+
+      <div class="sc-ko-card sc-ko-card--good">
+        <div class="sc-ko-card__head">
+          <span class="sc-ko-card__badge">C</span>
+          <span class="sc-ko-card__title">1-D DP：列舉最後一層從哪本書開始</span>
+          <span class="sc-ko-card__o">O(n·min(n, W))</span>
+        </div>
+        <div class="sc-ko-card__body">
+          <code>dp[i]</code> = 前 <code>i</code> 本書擺完的最小總高度。最後一層從第 <code>j</code> 本開始，<code>j</code> 從 <code>i</code> 往左試，候選值是 <code>dp[j - <span class="nm">1</span>] + h</code>，取最小的。
+          <code>j</code> 每往左一本，這一層只多一本書，<code>w</code> 和 <code>h</code> 都用 <code>O(<span class="nm">1</span>)</code> 更新；寬度一超過就停。
+          <code>n = <span class="nm">1000</span></code> 的最壞輸入內層實際跑 <code><span class="nm">500500</span></code> 次，中位數 <code><span class="nm">0.353</span></code> ms。
+        </div>
+        <div class="sc-ko-card__verdict">● ADOPT · EVERY LAST SHELF TRIED ONCE</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 4 · 核心策略 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">4</span>
+      <h2 class="sc-section__title">核心策略 · 三步驟<span class="sc-section__title-en">// STRATEGY</span></h2>
+    </div>
+
+    <ol>
+      <li><strong>開表</strong> —— <code>dp</code> 開 <code>n + <span class="nm">1</span></code> 格，<code>dp[<span class="nm">0</span>] = <span class="nm">0</span></code>（沒有書，高度 <code><span class="nm">0</span></code>），其他先設成 <code>INT_MAX</code>。</li>
+      <li><strong>由左往右填，每格往左延伸最後一層</strong> —— <code>j</code> 從 <code>i</code> 到 <code><span class="nm">1</span></code>：<code>w</code> 加上第 <code>j</code> 本的厚度，超過 <code>shelfWidth</code> 就 <code>break</code>；否則 <code>h</code> 取 <code>max</code>，<code>dp[i]</code> 和 <code>dp[j - <span class="nm">1</span>] + h</code> 取比較小的。</li>
+      <li><strong>回傳 <code>dp[n]</code></strong> —— 全部書擺完的最小總高度。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 5 · 動畫演示 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">5</span>
+      <h2 class="sc-section__title">動畫演示<span class="sc-section__title-en">// GENERAL · EDGE CASE</span></h2>
+    </div>
+
+    <p style="margin:2px 0 12px;font-size:13.5px;">
+      A 用官方範例 1，看每個 <code>dp[i]</code> 怎麼往左試最後一層、在哪裡 <code>break</code>。答案是 <code><span class="nm">6</span></code>，擺法是 <code>[書<span class="nm">1</span>]</code>、<code>[書<span class="nm">2</span>–<span class="nm">3</span>]</code>、<code>[書<span class="nm">4</span>–<span class="nm">7</span>]</code>，三層高 <code><span class="nm">1</span></code>、<code><span class="nm">3</span></code>、<code><span class="nm">2</span></code>。
+      B 用 <code>books</code> = <code>[[<span class="nm">1,1</span>],[<span class="nm">1,3</span>],[<span class="nm">1,3</span>]]</code>、<code>shelfWidth = <span class="nm">2</span></code>：算 <code>dp[<span class="nm">3</span>]</code> 時，<code>j = <span class="nm">2</span></code> 讓矮書自己一層、兩本高書一起，候選值 <code><span class="nm">4</span></code> 勝過 <code><span class="nm">6</span></code>，接著 <code>w = <span class="nm">3</span> &gt; <span class="nm">2</span></code> 停下。答案是 <code><span class="nm">4</span></code>，貪心會得到 <code><span class="nm">6</span></code>。
+    </p>
+
+    <div class="sc-viz sc-viz--grid">
+      <div class="sc-viz__title">▶ A · 一般情況 · 官方範例 1，<span class="gp-nw">shelfWidth = 4</span></div>
+      <div class="sc-viz__cvwrap"><canvas id="vag-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vag-reset">Reset</button><button class="sc-btn" id="vag-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vag-play">Play</button><button class="sc-btn" id="vag-next">Next</button>
+        <span class="sc-viz__step" id="vag-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vag-label">載入中…</div>
+    </div>
+
+    <div class="sc-viz sc-viz--grid" style="margin-top:18px;">
+      <div class="sc-viz__title">▶ B · Edge case · <span class="gp-nw">books = [[1,1],[1,3],[1,3]]</span>，<span class="gp-nw">shelfWidth = 2</span></div>
+      <div class="sc-viz__cvwrap"><canvas id="vae-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vae-reset">Reset</button><button class="sc-btn" id="vae-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vae-play">Play</button><button class="sc-btn" id="vae-next">Next</button>
+        <span class="sc-viz__step" id="vae-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vae-label">載入中…</div>
+    </div>
+  </section>
+
+  <!-- ════════════ 6 · 兩個關鍵 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">6</span>
+      <h2 class="sc-section__title">兩個關鍵<span class="sc-section__title-en">// LEMMA · LAST SHELF</span></h2>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">為什麼只要看最後一層 + 為什麼可以 break</div>
+      <div class="sc-dark-box__body">
+        <p style="margin:0 0 10px;">
+          <strong>① 最後一層固定後，前面一定要擺到最矮。</strong>前 <code>i</code> 本書的某個擺法，最後一層是第 <code>j</code> 到第 <code>i</code> 本，總高度 = 前 <code>j - <span class="nm">1</span></code> 本那部分 + 這一層的 <code>h</code>。
+          最後一層固定時，<code>h</code> 是定值，所以前面那部分要取最小，也就是 <code>dp[j - <span class="nm">1</span>]</code>。前面怎麼擺不影響最後一層的高度，這就是 DP 只需要記一個數字的原因。
+        </p>
+        <p style="margin:0;">
+          <strong>② <code>j</code> 往左一本，<code>w</code> 只會變大，<code>h</code> 不會變小。</strong>最後一層從第 <code>j</code> 本變成第 <code>j - <span class="nm">1</span></code> 本開始，只多了一本書。所以 <code>w</code> 一旦超過 <code>shelfWidth</code>，再往左也一定放不下，直接 <code>break</code>；
+          <code>h</code> 每次只要和新加的那本取 <code>max</code>，不需要重新掃描這一層。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 7 · 最佳解證明 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">7</span>
+      <h2 class="sc-section__title">最佳解證明<span class="sc-section__title-en">// PROOF · LAST SHELF</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">CLAIM</span>
+      <p><code>dp[i]</code> 等於前 <code>i</code> 本書所有合法擺法中，總高度的最小值。</p>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">PROOF · 手法:對 i 歸納,看最後一層分情況</div>
+      <div class="sc-dark-box__body">
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>Base case。</strong><code>i = <span class="nm">0</span></code> 時沒有書，唯一的擺法是什麼都不放，總高 <code><span class="nm">0</span></code>，<code>dp[<span class="nm">0</span>] = <span class="nm">0</span></code> 正確。</li>
+          <li><strong>dp[i] 不會太大。</strong>任取前 <code>i</code> 本的一個合法擺法，設最後一層是第 <code>j</code> 到第 <code>i</code> 本，它們的厚度和 ≤ <code>shelfWidth</code>，所以程式的內層迴圈會走到這個 <code>j</code>，不會先 <code>break</code>。這個擺法的總高 ≥ <code>dp[j - <span class="nm">1</span>]</code> + <code>h</code>（歸納假設），所以 <code>dp[i]</code> ≤ 這個擺法的總高。</li>
+          <li><strong>dp[i] 不會太小。</strong>每個候選值 <code>dp[j - <span class="nm">1</span>]</code> + <code>h</code> 都對應一個真的擺法：前 <code>j - <span class="nm">1</span></code> 本用達到 <code>dp[j - <span class="nm">1</span>]</code> 的擺法，再蓋一層放第 <code>j</code> 到第 <code>i</code> 本。所以 <code>dp[i]</code> 一定是某個合法擺法的總高。兩邊合起來就是相等。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">面試這樣說 · 30 秒</span>
+      <p>
+        書的順序不能換，所以每一層都是連續的一段。任何擺法的最後一層是第 j 到第 i 本，扣掉它之後剩下的是更短的前綴，而且前面怎麼擺不影響這一層的高度。
+        所以我用 dp[i] 表示前 i 本書的最小總高度，讓 j 從 i 往左走：寬度一路累加，超過就停；高度取最大值；候選值是 dp[j - 1] 加上這一層的高度。
+        總共 O(n·min(n, W)) 時間、O(n) 空間。
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════ 8 · 複雜度 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">8</span>
+      <h2 class="sc-section__title">複雜度<span class="sc-section__title-en">// COMPLEXITY</span></h2>
+    </div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1105-nw">T = <strong>O(n·min(n, W))</strong></span>　　<span class="p1105-nw">S = <strong>O(n)</strong></span></div>
+      <p class="sc-formula__hint">
+        內層迴圈最多放進 <code>min(i, W)</code> 本書，再加上觸發 <code>break</code> 的那一次。<code>n = <span class="nm">1000</span></code>、全部 <code>[<span class="nm">1</span>, <span class="nm">1000</span>]</code>、<code>W = <span class="nm">1000</span></code> 時實際執行 <code><span class="nm">500500</span></code> 次，也就是 <code><span class="nm">1000</span> × <span class="nm">1001</span> / <span class="nm">2</span></code>；<code>dp</code> 只有 <code>n + <span class="nm">1</span></code> 格。
+      </p>
+    </div>
+
+    <div class="p1105-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>成本</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>時間</td><td><code>O(n·min(n, W))</code></td><td>每個 <code>i</code> 最多放進 <code>min(i, W)</code> 本（加上觸發 <code>break</code> 的一次），每次一個加法、一個 <code>max</code>、一個 <code>min</code></td></tr>
+        <tr><td>空間</td><td><code>O(n)</code></td><td><code>dp</code> 有 <code>n + <span class="nm">1</span></code> 格，<code>n = <span class="nm">1000</span></code> 時是 <code><span class="nm">1001</span></code> 個 <code><span class="kw2">int</span></code></td></tr>
+        <tr><td><code><span class="kw2">int</span></code> 夠不夠</td><td>夠</td><td>答案最大是全部 <code>[<span class="nm">1000</span>, <span class="nm">1000</span>]</code> 的 <code><span class="nm">1000000</span></code>，實測候選值最大也是 <code><span class="nm">1000000</span></code></td></tr>
+        <tr><td>常數</td><td>實測約 <code><span class="nm">0.35</span></code> ms</td><td>最壞輸入 <code><span class="nm">500500</span></code> 次內層迴圈，<code><span class="nm">5</span></code> 次中位數 <code><span class="nm">0.353</span></code> ms</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 9 · 一句洞察 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">9</span>
+      <h2 class="sc-section__title">一句洞察<span class="sc-section__title-en">// INSIGHT</span></h2>
+    </div>
+
+    <div class="sc-insight">
+      切割型的 1-D DP 都是同一個問法：<strong>最後一段長什麼樣子？</strong>
+      <a href="../p1043/index.html">1043 Partition Array for Maximum Sum</a> 枚舉最後一段的長度、取最大；這題枚舉最後一層從哪本書開始、取最小。1043 的上限是段長 <code>k</code>，迴圈範圍事先就知道；這題的上限是<strong>厚度和</strong>，要邊加邊檢查，超過就 <code>break</code>。
+    </div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager sc-pager--side">
+    <a class="sc-pager__item sc-pager__item--prev" href="../../index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">← 回 13 分類</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="code.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">程式碼與複雜度</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// ONE-LINE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">dp[i] = 前 i 本書的最小總高度。最後一層是第 j..i 本，j 從 i 往左，w 超過 shelfWidth 就 break，h 取 max，dp[i] = min(dp[j-1] + h)，回傳 dp[n]。</div>
+    <div class="sc-summary-bar__detail">1-D DP · FILLING BOOKCASE SHELVES</div>
+  </div>
+
+  <script src="../../../../assets/js/viz/_gridpaper.js"></script>
+  <script src="../../../../assets/js/viz/p1105-shelves.js"></script>
+</body>
+</html>

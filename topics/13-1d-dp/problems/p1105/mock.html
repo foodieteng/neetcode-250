@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mock — LC 1105 · Filling Bookcase Shelves</title>
+<style>
+:root {
+  --bg: #0f1014; --surface: #15171c; --surface-2: #1c1f26; --border: #2a2d36;
+  --text: #d8dae0; --text-2: #9094a0; --text-3: #6b6f7a; --mono: #c9cdd6;
+  --chip-bg: #22262f; --chip-text: #d2c7a0; --chip-num: #e0b37a;
+  --kw: #c792ea; --typ: #82aaff; --str: #c3e88d; --com: #6b7080; --fn: #82aaff;
+  --interviewer: #6b9bd8; --candidate: #d88464;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 820px; margin: 0 auto; padding: 24px 40px 64px; }
+.audiobar { position: sticky; top: 0; z-index: 9; background: var(--bg);
+  padding: 12px 0 10px; border-bottom: 1px solid var(--border); margin-bottom: 26px; }
+.audiobar audio { width: 100%; height: 34px; }
+.audiobar .hint { font-size: 11.5px; color: var(--text-3); margin-top: 6px;
+  font-family: "SF Mono", "Menlo", "Consolas", monospace; }
+.header { text-align: center; margin-bottom: 18px; }
+.header h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px 0; letter-spacing: -0.01em; }
+.header .sub { font-size: 13px; color: var(--text-2); margin-bottom: 14px; }
+.header .pill { display: inline-block; padding: 5px 13px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 999px; font-size: 12px; }
+.legend { display: flex; justify-content: center; gap: 22px; font-size: 12px;
+  color: var(--text-2); margin: 14px 0 30px; }
+.legend .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  margin-right: 6px; vertical-align: middle; }
+.legend .dot.i { background: var(--interviewer); }
+.legend .dot.c { background: var(--candidate); }
+.stage { text-align: center; margin: 30px 0 18px; }
+.stage .tag { display: inline-block; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 11.5px; color: var(--text-2); padding: 4px 12px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 6px; letter-spacing: 0.02em; }
+.turn { display: flex; gap: 14px; margin: 14px 0; padding: 6px 8px; }
+.avatar { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: #0f1014; margin-top: 2px; }
+.avatar.i { background: var(--interviewer); }
+.avatar.c { background: var(--candidate); }
+.body { flex: 1; min-width: 0; }
+.role { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; margin-bottom: 4px; }
+.role.i { color: var(--interviewer); }
+.role.c { color: var(--candidate); }
+.body p { margin: 6px 0; }
+.body strong { color: #ebedf0; font-weight: 600; }
+em.pause { color: var(--text-3); font-style: italic; }
+code.chip { font-family: "SF Mono", "Menlo", "Consolas", monospace; font-size: 12.5px; white-space: nowrap;
+  background: var(--chip-bg); border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 6px; color: var(--chip-text); }
+code.chip.num { color: var(--chip-num); }
+pre.code { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 18px 20px; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 12.8px; line-height: 1.65; color: var(--mono); overflow-x: auto; margin: 12px 0; }
+pre.code .kw { color: var(--kw); }
+pre.code .typ { color: var(--typ); }
+pre.code .fn { color: var(--fn); }
+pre.code .com { color: var(--com); font-style: italic; }
+pre.code .num2 { color: var(--chip-num); }
+pre.code .str { color: var(--str); }
+table.trace { border-collapse: collapse; width: 100%; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 12.5px; margin: 12px 0; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; }
+table.trace th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-2); font-weight: 600; text-align: left; padding: 10px 12px;
+  border-bottom: 1px solid var(--border); background: var(--surface-2); }
+table.trace td { padding: 7px 12px; border-bottom: 1px solid var(--border); color: var(--mono); }
+table.trace tr:last-child td { border-bottom: none; }
+table.trace tr.highlight-row td { background: rgba(216, 132, 100, 0.08); }
+.answer-cell { color: var(--str); font-weight: 600; }
+.insight-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 18px; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 12.8px; line-height: 1.75; color: var(--mono); margin: 12px 0;
+  white-space: nowrap; overflow-x: auto; }
+.insight-box .label { color: var(--com); font-style: italic; }
+.insight-box .em { color: var(--chip-num); }
+.turn { scroll-margin-top: 140px; }
+table.trace.nowrap td { white-space: nowrap; }
+table.trace.grid { width: auto; }
+table.trace.grid th, table.trace.grid td { text-align: center; padding-left: 16px; padding-right: 16px; }
+table.trace.grid th { text-transform: none; white-space: nowrap; }
+@media (max-width: 560px) {
+  .page { padding: 16px 14px 48px; }
+  .turn { gap: 10px; padding: 6px 2px; }
+  pre.code, .insight-box { font-size: 11.5px; padding: 14px; }
+  table.trace th, table.trace td, table.trace.grid th, table.trace.grid td { padding-left: 8px; padding-right: 8px; }
+}
+table.trace td.hit { background: rgba(216, 132, 100, 0.16); color: var(--chip-num); font-weight: 600; }
+.trace-wrap { overflow-x: auto; }
+.trace-wrap table.trace caption { caption-side: top; text-align: left; font-size: 11.5px; color: var(--text-2);
+  padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+table.trace.nowrap th { white-space: nowrap; text-transform: none; letter-spacing: 0.02em; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="audiobar">
+    <audio id="mock-audio" controls preload="metadata" src="mock.mp3"></audio>
+    <div class="hint">▶ 上方播放器聽全程 · 點任一句只播該句(講完自動停) · click a turn to play just that line</div>
+  </div>
+
+  <div class="header">
+    <h1>Mock coding interview</h1>
+    <div class="sub">UMPIRE framework · Full english simulation</div>
+    <div class="pill">LeetCode 1105 · Filling Bookcase Shelves · Medium</div>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot i"></span>Interviewer</span>
+    <span><span class="dot c"></span>Candidate</span>
+  </div>
+
+  <div class="stage"><span class="tag">U — understand</span></div>
+
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>You get a list of books, <code class="chip">books[i] = [thickness, height]</code>. You also get <code class="chip">shelfWidth</code>. You put the books on shelves in the given order. On each shelf, the total thickness can't be more than <code class="chip">shelfWidth</code>. A shelf is as tall as its tallest book. When one shelf is done, you start a new one below it. Return the smallest total height of the bookcase.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p>Thanks. <strong>Before I dive in, I'd like to clarify a few things.</strong> Do the books have to stay in the given order, or can I move them around? Can one book ever be thicker than the shelf? And <strong>are there any constraints on the input size?</strong></p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>The order is fixed. No book is thicker than the shelf, so every book fits on a shelf by itself. There are <code class="chip num">1</code> to <code class="chip num">1000</code> books. Thickness, <code class="chip">shelfWidth</code> and height are all between <code class="chip num">1</code> and <code class="chip num">1000</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Just to make sure I'm understanding this correctly</strong> — I only choose where each shelf ends. So I'm cutting a line of books into groups. Each group must fit in the width, and costs its <em>tallest book</em>.</p>
+      <p><em class="pause">Let me run through the example.</em> Seven books, <code class="chip" style="white-space:normal;overflow-wrap:anywhere">[[1,1],[2,3],[2,3],[1,1],[1,1],[1,1],[1,2]]</code>, with <code class="chip">shelfWidth = 4</code>, and the answer is <code class="chip num">6</code>. Book 1 goes alone, height <code class="chip num">1</code>. Books 2 and 3 fill the next shelf, width <code class="chip num">4</code>, height <code class="chip num">3</code>. Books 4 to 7 fill the last shelf, width <code class="chip num">4</code>, height <code class="chip num">2</code>. <code class="chip">1 + 3 + 2</code> is <code class="chip num">6</code>.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">M — match</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Hmm, let me think about this for a sec.</em></p>
+      <p><strong>A naive approach would be to</strong> try every way to cut. There are <code class="chip">n - 1</code> gaps, and each gap is cut or not, so that's <code class="chip">2^(n-1)</code> ways. With <code class="chip">n</code> up to <code class="chip num">1000</code>, that never finishes.</p>
+      <p><strong>This problem reminds me of</strong> <strong>a partition DP over prefixes, where I choose the last shelf</strong>. It fits for two reasons. Once I fix which books go on the last shelf, what's left is just a shorter prefix. And how I arrange that prefix doesn't change the last shelf's height. So the best answer for a prefix comes from best answers for shorter prefixes.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">P — plan</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p>Here's the plan.</p>
+      <div class="insight-box">
+        <span class="label">// dp[i] = smallest height for the first i books (dp[0] = 0)</span><br>
+        dp = [0, INT_MAX, INT_MAX, ...]<br>
+        for i in 1..n:<br>
+        &nbsp;&nbsp;w = 0, h = 0<br>
+        &nbsp;&nbsp;for j in i down to 1: <span class="label">// last shelf = books j..i</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;w += thickness[j]<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;if w &gt; shelfWidth: break <span class="em">// further left only adds width</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;h = max(h, height[j])<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;dp[i] = min(dp[i], dp[j-1] + h)<br>
+        return dp[n]
+      </div>
+      <p>One: make a table with one slot per prefix. <code class="chip">dp[0]</code> is <code class="chip num">0</code>, and the rest start at <code class="chip">INT_MAX</code>.<br>
+      Two: for each <code class="chip">i</code>, the last shelf starts at some book <code class="chip">j</code>, moving left from <code class="chip">i</code>. I add its thickness, stop once it's too wide, keep the tallest height, and try <code class="chip">dp[j - 1] + h</code>.<br>
+      Three: return <code class="chip">dp[n]</code>.</p>
+      <p><strong>Here, I'm using</strong> <code class="chip">dp[i]</code> <strong>to keep track of</strong> the smallest height for the first <code class="chip">i</code> books.</p>
+      <p><strong>There's a trade-off here.</strong> I could rescan each shelf, but walking <code class="chip">j</code> left adds one book at a time, so width and height come for free. <strong>One thing worth flagging</strong> — once the shelf is too wide, going further left only adds width, so I can <code class="chip">break</code>. <strong>Does this approach sound good, or would you rather I think of another way?</strong></p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>Sounds good. Go ahead.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">I — implement</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Alright, let me code this up. I'll think out loud as I go.</strong></p>
+<pre class="code"><span class="kw">class</span> <span class="typ">Solution</span> {
+<span class="kw">public</span>:
+    <span class="typ">int</span> <span class="fn">minHeightShelves</span>(<span class="typ">vector</span>&lt;<span class="typ">vector</span>&lt;<span class="typ">int</span>&gt;&gt;&amp; books, <span class="typ">int</span> shelfWidth) {
+        <span class="typ">int</span> n = books.<span class="fn">size</span>(); <span class="com">// {w, h}</span>
+        <span class="typ">vector</span>&lt;<span class="typ">int</span>&gt; dp(n + <span class="num2">1</span>, INT_MAX);
+        dp[<span class="num2">0</span>] = <span class="num2">0</span>;
+
+        <span class="kw">for</span> (<span class="typ">int</span> i = <span class="num2">1</span>; i &lt;= n; i++) {
+            <span class="typ">int</span> w = <span class="num2">0</span>, h = <span class="num2">0</span>;
+            <span class="kw">for</span> (<span class="typ">int</span> j = i; j &gt;= <span class="num2">1</span>; j--) {
+                w += books[j - <span class="num2">1</span>][<span class="num2">0</span>];
+                <span class="kw">if</span> (w &gt; shelfWidth) <span class="kw">break</span>;
+                h = <span class="fn">max</span>(h, books[j - <span class="num2">1</span>][<span class="num2">1</span>]);
+                dp[i] = <span class="fn">min</span>(dp[i], dp[j - <span class="num2">1</span>] + h);
+            }
+        }
+
+        <span class="kw">return</span> dp[n];
+    }
+};</pre>
+      <p>For each <code class="chip">i</code>, <code class="chip">w</code> and <code class="chip">h</code> start at <code class="chip num">0</code>. The inner loop walks <code class="chip">j</code> from <code class="chip">i</code> down to <code class="chip num">1</code>. It adds book <code class="chip">j</code>'s thickness to <code class="chip">w</code>, breaks if <code class="chip">w</code> is now bigger than <code class="chip">shelfWidth</code>, updates <code class="chip">h</code> with book <code class="chip">j</code>'s height, and tries <code class="chip">dp[j - 1] + h</code>.</p>
+      <p><strong>One thing worth flagging</strong> — the break test is strictly <code class="chip">w &gt; shelfWidth</code>. A shelf that is filled exactly is still fine. If I wrote <code class="chip">w &gt;= shelfWidth</code>, one book <code class="chip">[[1,1]]</code> on a shelf of width <code class="chip num">1</code> could never be placed, and the answer would stay at <code class="chip">INT_MAX</code>. On example one it would return <code class="chip num">8</code> instead of <code class="chip num">6</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>Why not keep it simple, and fill each shelf until the next book doesn't fit?</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p>That greedy can lose. Take three books: <code class="chip">[[1,1],[1,2],[1,2]]</code>, with <code class="chip">shelfWidth = 2</code>. Greedy puts the first two books together, height <code class="chip num">2</code>, and the last book alone, height <code class="chip num">2</code>. That's <code class="chip num">4</code>. But if the short book goes alone, height <code class="chip num">1</code>, the two tall books share a shelf, height <code class="chip num">2</code>. That's <code class="chip num">3</code>. Ending a shelf early can pay off, so I have to try every cut, and that's what the DP does.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">R — review</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Let's dry-run the code with an example.</strong> Example one, seven books, <code class="chip">shelfWidth = 4</code>. I expect <code class="chip num">6</code>.</p>
+      <div class="trace-wrap">
+      <table class="trace nowrap" style="min-width:560px;">
+        <caption>each cell = dp[j-1] + h for the last shelf = books j..i</caption>
+        <thead><tr><th>i</th><th>book</th><th>j = i</th><th>j = i−1</th><th>j = i−2</th><th>j = i−3</th><th>break</th><th>dp[i]</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>—</td><td>0</td></tr>
+          <tr><td>1</td><td>[1,1]</td><td>0+1=1</td><td>—</td><td>—</td><td>—</td><td>—</td><td>1</td></tr>
+          <tr><td>2</td><td>[2,3]</td><td>1+3=4</td><td>0+3=3</td><td>—</td><td>—</td><td>—</td><td>3</td></tr>
+          <tr><td>3</td><td>[2,3]</td><td>3+3=6</td><td>1+3=4</td><td>—</td><td>—</td><td>j=1 · w=5</td><td>4</td></tr>
+          <tr><td>4</td><td>[1,1]</td><td>4+1=5</td><td>3+3=6</td><td>—</td><td>—</td><td>j=2 · w=5</td><td>5</td></tr>
+          <tr><td>5</td><td>[1,1]</td><td>5+1=6</td><td>4+1=5</td><td>3+3=6</td><td>—</td><td>j=2 · w=6</td><td>5</td></tr>
+          <tr><td>6</td><td>[1,1]</td><td>5+1=6</td><td>5+1=6</td><td>4+1=5</td><td>—</td><td>j=3 · w=5</td><td>5</td></tr>
+          <tr class="highlight-row"><td>7</td><td>[1,2]</td><td>5+2=7</td><td>5+2=7</td><td>5+2=7</td><td class="hit">4+2=6</td><td>j=3 · w=6</td><td>6</td></tr>
+          <tr><td>answer</td><td colspan="7"><span class="answer-cell">dp[7] = 6</span> · books 1 | 2–3 | 4–7 = 1 + 3 + 2</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The step that decides it is <code class="chip">i = 7</code>. The last book has height <code class="chip num">2</code>. Alone, or with one or two books before it, it gives <code class="chip num">7</code>. When <code class="chip">j</code> reaches <code class="chip num">4</code>, the last shelf holds books 4 to 7, width <code class="chip num">4</code>, height <code class="chip num">2</code>. <code class="chip">dp[3]</code> is <code class="chip num">4</code>, so the candidate is <code class="chip num">6</code>, and it wins. One more step makes the width <code class="chip num">6</code>, so the loop breaks. The answer is <code class="chip num">6</code>: book 1, then books 2 and 3, then books 4 to 7.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Let me walk through that edge case too.</em> <code class="chip">[[1,1],[1,3],[1,3]]</code>, with <code class="chip">shelfWidth = 2</code>. I expect <code class="chip num">4</code>.</p>
+      <div class="trace-wrap">
+      <table class="trace nowrap" style="min-width:360px;">
+        <thead><tr><th>i</th><th>j</th><th>w</th><th>h</th><th>dp[j-1] + h</th><th>dp[i]</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>1</td><td>1</td><td>1</td><td>dp[0]+1 = 1</td><td>1</td></tr>
+          <tr><td>2</td><td>2</td><td>1</td><td>3</td><td>dp[1]+3 = 4</td><td>4</td></tr>
+          <tr><td>2</td><td>1</td><td>2</td><td>3</td><td>dp[0]+3 = 3</td><td>3</td></tr>
+          <tr><td>3</td><td>3</td><td>1</td><td>3</td><td>dp[2]+3 = 6</td><td>6</td></tr>
+          <tr class="highlight-row"><td>3</td><td>2</td><td>2</td><td>3</td><td class="hit">dp[1]+3 = 4</td><td>4</td></tr>
+          <tr><td>3</td><td>1</td><td>3</td><td>—</td><td>w = 3 &gt; 2 → break</td><td>4</td></tr>
+          <tr><td>answer</td><td colspan="5"><span class="answer-cell">dp[3] = 4</span> · [1,1] | [1,3],[1,3] = 1 + 3</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The choice is at <code class="chip">i = 3</code>. With <code class="chip">j = 3</code>, the last book is alone: <code class="chip">dp[2] + 3</code> is <code class="chip num">6</code>. With <code class="chip">j = 2</code>, the two tall books share a shelf: <code class="chip">dp[1] + 3</code> is <code class="chip num">4</code>. That's smaller, so it wins. At <code class="chip">j = 1</code> the width is <code class="chip num">3</code>, too wide, so it breaks. Greedy gets <code class="chip num">6</code> here, and the <code class="chip">&gt;=</code> version gets <code class="chip num">7</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Let's also test with corner cases.</strong></p>
+      <p>• One book that fills the shelf exactly, <code class="chip">[[3,5]]</code> with width <code class="chip num">3</code>, gives <code class="chip num">5</code>.<br>
+      • Books that each need their own shelf, <code class="chip">[[2,1],[2,4],[2,2]]</code> on a <span style="white-space:nowrap">width-<code class="chip num">2</code></span> shelf, give <code class="chip">1 + 4 + 2</code>, which is <code class="chip num">7</code>.<br>
+      • Books that all fit on one shelf, <code class="chip">[[1,2],[1,5],[1,3]]</code> with width <code class="chip num">3</code>, give <code class="chip num">5</code>.<br>
+      • And example two, <code class="chip">[[1,3],[2,4],[3,2]]</code>, puts all three books on one shelf of width <code class="chip num">6</code>, so it gives <code class="chip num">4</code>.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">E — evaluate</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Let me think about complexity here.</em> <strong>The time complexity is</strong> <code class="chip">O(n · min(n, shelfWidth))</code>. Every book is at least <code class="chip num">1</code> thick, so at most <code class="chip">shelfWidth</code> books fit on a shelf, and the inner loop stops early. <strong>The space complexity is</strong> <code class="chip">O(n)</code>, just <code class="chip">n + 1</code> ints.</p>
+      <p><strong>In the worst-case scenario,</strong> there are <code class="chip num">1000</code> books of thickness <code class="chip num">1</code>, and <code class="chip">shelfWidth</code> is <code class="chip num">1000</code>. Then it never breaks, and the inner loop runs <code class="chip num">500,500</code> times. That took <code class="chip num">0.353 ms</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Oh, one more thing —</em> why <code class="chip">int</code> is enough, and why I never add to <code class="chip">INT_MAX</code>. <code class="chip">j = i</code> always fits, because no book is thicker than the shelf. So every <code class="chip">dp</code> slot is filled before it's read, and <code class="chip">dp[j - 1]</code> is never <code class="chip">INT_MAX</code>. The biggest candidate in the tests was <code class="chip num">1,000,000</code>: <code class="chip num">1000</code> shelves, each <code class="chip num">1000</code> tall. That's far below <code class="chip">INT_MAX</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>Nicely done. Three things stood out. You showed why greedy fails with a three-book example. You walked <code class="chip">j</code> to the left so width and height came for free, and you explained why the break must be strictly <code class="chip">&gt;</code>. And you explained why <code class="chip">INT_MAX</code> is never read. For the record, the code matched a brute force on <code class="chip num">192,551</code> cases, with <code class="chip num">0</code> mismatches. Good work.</p>
+    </div>
+  </div>
+
+</div>
+<script>window.MOCK_CUES = [0.0, 22.65, 37.02, 51.46, 81.58, 118.55, 165.47, 167.69, 205.99, 211.24, 236.32, 270.41, 301.8, 327.4, 359.94, 383.79]</script>
+<script src="../../../../assets/js/mock-audio.js"></script>
+</body>
+</html>

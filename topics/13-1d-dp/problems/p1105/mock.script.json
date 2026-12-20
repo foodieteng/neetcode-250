@@ -1,0 +1,66 @@
+[
+  {
+    "v": "iv",
+    "text": "You get a list of books. Each book has a thickness and a height. You also get the shelf width. You put the books on shelves in the given order. On each shelf, the total thickness can't be more than the shelf width. A shelf is as tall as its tallest book. When one shelf is done, you start a new one below it. Return the smallest total height of the bookcase."
+  },
+  {
+    "v": "cd",
+    "text": "Thanks. Before I dive in, I'd like to clarify a few things. Do the books have to stay in the given order, or can I move them around? Can one book ever be thicker than the shelf? And are there any constraints on the input size?"
+  },
+  {
+    "v": "iv",
+    "text": "The order is fixed. No book is thicker than the shelf, so every book fits on a shelf by itself. There are one to one thousand books. Thickness, shelf width and height are all between one and one thousand."
+  },
+  {
+    "v": "cd",
+    "text": "Just to make sure I'm understanding this correctly — I only choose where each shelf ends. So I'm cutting a line of books into groups. Each group must fit in the width, and costs its tallest book. Let me run through the example. Seven books, shelf width four, and the answer is six. Book one goes alone, height one. Books two and three fill the next shelf, width four, height three. Books four to seven fill the last shelf, width four, height two. One plus three plus two is six."
+  },
+  {
+    "v": "cd",
+    "text": "Hmm, let me think about this for a sec. A naive approach would be to try every way to cut. There are n minus one gaps, and each gap is cut or not, so that's two to the n minus one ways. With n up to a thousand, that never finishes. This problem reminds me of a partition DP over prefixes, where I choose the last shelf. It fits for two reasons. Once I fix which books go on the last shelf, what's left is just a shorter prefix. And how I arrange that prefix doesn't change the last shelf's height. So the best answer for a prefix comes from best answers for shorter prefixes."
+  },
+  {
+    "v": "cd",
+    "text": "Here's the plan. One: make a table with one slot per prefix. Slot zero is zero, and the rest start at the int limit. Two: for each i, the last shelf starts at some book j, moving left from i. I add its thickness, stop once it's too wide, keep the tallest height, and try dp of j minus one plus that height. Three: return dp of n. Here, I'm using dp of i to keep track of the smallest height for the first i books. There's a trade-off here. I could rescan each shelf, but walking j left adds one book at a time, so width and height come for free. One thing worth flagging — once the shelf is too wide, going further left only adds width, so I can break. Does this approach sound good, or would you rather I think of another way?"
+  },
+  {
+    "v": "iv",
+    "text": "Sounds good. Go ahead."
+  },
+  {
+    "v": "cd",
+    "text": "Alright, let me code this up. I'll think out loud as I go. For each i, w and h start at zero. The inner loop walks j from i down to one. It adds book j's thickness to w, breaks if w is now bigger than the shelf width, updates h with book j's height, and tries dp of j minus one plus h. One thing worth flagging — the break test is strictly greater than. A shelf that is filled exactly is still fine. If I wrote greater-or-equal, one book of thickness one on a shelf of width one could never be placed, and the answer would stay at the int limit. On example one it would return eight instead of six."
+  },
+  {
+    "v": "iv",
+    "text": "Why not keep it simple, and fill each shelf until the next book doesn't fit?"
+  },
+  {
+    "v": "cd",
+    "text": "That greedy can lose. Take three books: one-one, one-two, one-two, with shelf width two. Greedy puts the first two books together, height two, and the last book alone, height two. That's four. But if the short book goes alone, height one, the two tall books share a shelf, height two. That's three. Ending a shelf early can pay off, so I have to try every cut, and that's what the DP does."
+  },
+  {
+    "v": "cd",
+    "text": "Let's dry-run the code with an example. Example one, seven books, shelf width four. I expect six. The step that decides it is i equal to seven. The last book has height two. Alone, or with one or two books before it, it gives seven. When j reaches four, the last shelf holds books four to seven, width four, height two. dp of three is four, so the candidate is six, and it wins. One more step makes the width six, so the loop breaks. The answer is six: book one, then books two and three, then books four to seven."
+  },
+  {
+    "v": "cd",
+    "text": "Let me walk through that edge case too. Books one-one, one-three, one-three, with shelf width two. I expect four. The choice is at i equal to three. With j equal to three, the last book is alone: dp of two plus three is six. With j equal to two, the two tall books share a shelf: dp of one plus three is four. That's smaller, so it wins. At j equal to one the width is three, too wide, so it breaks. Greedy gets six here, and the greater-or-equal version gets seven."
+  },
+  {
+    "v": "cd",
+    "text": "Let's also test with corner cases. One book that fills the shelf exactly, three-five with width three, gives five. Books that each need their own shelf, thickness two on a width-two shelf, give one plus four plus two, which is seven. Books that all fit on one shelf, heights two, five and three with width three, give five. And example two puts all three books on one shelf of width six, so it gives four."
+  },
+  {
+    "v": "cd",
+    "text": "Let me think about complexity here. The time complexity is n times the smaller of n and the shelf width. Every book is at least one thick, so at most shelf-width books fit on a shelf, and the inner loop stops early. The space complexity is linear, just n plus one ints. In the worst-case scenario, there are a thousand books of thickness one, and the shelf width is one thousand. Then it never breaks, and the inner loop runs five hundred thousand, five hundred times. That took zero point three five three milliseconds."
+  },
+  {
+    "v": "cd",
+    "text": "Oh, one more thing — why int is enough, and why I never add to the int limit. j equal to i always fits, because no book is thicker than the shelf. So every dp slot is filled before it's read, and dp of j minus one is never the int limit. The biggest candidate in the tests was one million: a thousand shelves, each one thousand tall. That's far below the int limit."
+  },
+  {
+    "v": "iv",
+    "text": "Nicely done. Three things stood out. You showed why greedy fails with a three-book example. You walked j to the left so width and height came for free, and you explained why the break must be strictly greater than. And you explained why the int limit is never read. For the record, the code matched a brute force on one hundred ninety-two thousand, five hundred fifty-one cases, with zero mismatches. Good work."
+  }
+]

@@ -378,6 +378,7 @@ RATING_NOTES = {
     ],
     '13': [
         ('p1043','Partition Array for Maximum Sum',              'partition-array-for-maximum-sum',              'med', 'done'),
+        ('p1105','Filling Bookcase Shelves',                     'filling-bookcase-shelves',                     'med', 'done'),
     ],
     '14': [
         ('p1035','Uncrossed Lines',                              'uncrossed-lines',                              'med', 'done'),
