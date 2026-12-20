@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mock — LC 1106 · Parsing A Boolean Expression</title>
+<style>
+:root {
+  --bg: #0f1014; --surface: #15171c; --surface-2: #1c1f26; --border: #2a2d36;
+  --text: #d8dae0; --text-2: #9094a0; --text-3: #6b6f7a; --mono: #c9cdd6;
+  --chip-bg: #22262f; --chip-text: #d2c7a0; --chip-num: #e0b37a;
+  --kw: #c792ea; --typ: #82aaff; --str: #c3e88d; --com: #6b7080; --fn: #82aaff;
+  --interviewer: #6b9bd8; --candidate: #d88464;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 15px; line-height: 1.65; -webkit-font-smoothing: antialiased;
+}
+.page { max-width: 820px; margin: 0 auto; padding: 24px 40px 64px; }
+.audiobar { position: sticky; top: 0; z-index: 9; background: var(--bg);
+  padding: 12px 0 10px; border-bottom: 1px solid var(--border); margin-bottom: 26px; }
+.audiobar audio { width: 100%; height: 34px; }
+.audiobar .hint { font-size: 11.5px; color: var(--text-3); margin-top: 6px;
+  font-family: "SF Mono", "Menlo", "Consolas", monospace; }
+.header { text-align: center; margin-bottom: 18px; }
+.header h1 { font-size: 26px; font-weight: 600; margin: 0 0 6px 0; letter-spacing: -0.01em; }
+.header .sub { font-size: 13px; color: var(--text-2); margin-bottom: 14px; }
+.header .pill { display: inline-block; padding: 5px 13px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 999px; font-size: 12px; }
+.legend { display: flex; justify-content: center; gap: 22px; font-size: 12px;
+  color: var(--text-2); margin: 14px 0 30px; }
+.legend .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  margin-right: 6px; vertical-align: middle; }
+.legend .dot.i { background: var(--interviewer); }
+.legend .dot.c { background: var(--candidate); }
+.stage { text-align: center; margin: 30px 0 18px; }
+.stage .tag { display: inline-block; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 11.5px; color: var(--text-2); padding: 4px 12px; background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 6px; letter-spacing: 0.02em; }
+.turn { display: flex; gap: 14px; margin: 14px 0; padding: 6px 8px; }
+.avatar { flex: 0 0 22px; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 600; color: #0f1014; margin-top: 2px; }
+.avatar.i { background: var(--interviewer); }
+.avatar.c { background: var(--candidate); }
+.body { flex: 1; min-width: 0; }
+.role { font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; margin-bottom: 4px; }
+.role.i { color: var(--interviewer); }
+.role.c { color: var(--candidate); }
+.body p { margin: 6px 0; }
+.body strong { color: #ebedf0; font-weight: 600; }
+em.pause { color: var(--text-3); font-style: italic; }
+code.chip { font-family: "SF Mono", "Menlo", "Consolas", monospace; font-size: 12.5px; white-space: nowrap;
+  background: var(--chip-bg); border: 1px solid var(--border); border-radius: 4px;
+  padding: 1px 6px; color: var(--chip-text); }
+code.chip.num { color: var(--chip-num); }
+pre.code { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 18px 20px; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 12.8px; line-height: 1.65; color: var(--mono); overflow-x: auto; margin: 12px 0; }
+pre.code .kw { color: var(--kw); }
+pre.code .typ { color: var(--typ); }
+pre.code .fn { color: var(--fn); }
+pre.code .com { color: var(--com); font-style: italic; }
+pre.code .num2 { color: var(--chip-num); }
+pre.code .str { color: var(--str); }
+table.trace { border-collapse: collapse; width: 100%; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 12.5px; margin: 12px 0; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; overflow: hidden; }
+table.trace th { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--text-2); font-weight: 600; text-align: left; padding: 10px 12px;
+  border-bottom: 1px solid var(--border); background: var(--surface-2); }
+table.trace td { padding: 7px 12px; border-bottom: 1px solid var(--border); color: var(--mono); }
+table.trace tr:last-child td { border-bottom: none; }
+table.trace tr.highlight-row td { background: rgba(216, 132, 100, 0.08); }
+.answer-cell { color: var(--str); font-weight: 600; }
+.insight-box { background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 18px; font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  font-size: 12.8px; line-height: 1.75; color: var(--mono); margin: 12px 0;
+  white-space: nowrap; overflow-x: auto; }
+.insight-box .label { color: var(--com); font-style: italic; }
+.insight-box .em { color: var(--chip-num); }
+.turn { scroll-margin-top: 140px; }
+table.trace.nowrap td { white-space: nowrap; }
+table.trace.grid { width: auto; }
+table.trace.grid th, table.trace.grid td { text-align: center; padding-left: 16px; padding-right: 16px; }
+table.trace.grid th { text-transform: none; white-space: nowrap; }
+@media (max-width: 560px) {
+  .page { padding: 16px 14px 48px; }
+  .turn { gap: 10px; padding: 6px 2px; }
+  pre.code, .insight-box { font-size: 11.5px; padding: 14px; }
+  table.trace th, table.trace td, table.trace.grid th, table.trace.grid td { padding-left: 8px; padding-right: 8px; }
+}
+table.trace td.hit { background: rgba(216, 132, 100, 0.16); color: var(--chip-num); font-weight: 600; }
+.trace-wrap { overflow-x: auto; }
+.trace-wrap table.trace caption { caption-side: top; text-align: left; font-size: 11.5px; color: var(--text-2);
+  padding: 8px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
+table.trace.nowrap th { white-space: nowrap; text-transform: none; letter-spacing: 0.02em; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="audiobar">
+    <audio id="mock-audio" controls preload="metadata" src="mock.mp3"></audio>
+    <div class="hint">▶ 上方播放器聽全程 · 點任一句只播該句(講完自動停) · click a turn to play just that line</div>
+  </div>
+
+  <div class="header">
+    <h1>Mock coding interview</h1>
+    <div class="sub">UMPIRE framework · Full english simulation</div>
+    <div class="pill">LeetCode 1106 · Parsing A Boolean Expression · Hard</div>
+  </div>
+
+  <div class="legend">
+    <span><span class="dot i"></span>Interviewer</span>
+    <span><span class="dot c"></span>Candidate</span>
+  </div>
+
+  <div class="stage"><span class="tag">U — understand</span></div>
+
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>You get a string <code class="chip">expression</code>. It is a boolean expression, and you return its value. It can be <code class="chip">'t'</code>, which is true, or <code class="chip">'f'</code>, which is false. It can be NOT, written <code class="chip">!(e)</code>, with one expression inside the parentheses. It can be AND, written <code class="chip">&amp;(e1,...,en)</code>, or OR, written <code class="chip">|(e1,...,en)</code>. Each of those has one or more expressions inside the parentheses, separated by commas.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p>Thanks. <strong>Before I dive in, I'd like to clarify a few things.</strong> Is the input always valid, so every parenthesis is matched? Can an AND or an OR hold just one expression? Which characters can show up? And <strong>are there any constraints on the input size?</strong></p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>It's always valid. An AND or an OR has at least one expression inside, and a NOT has exactly one. The only characters are <code class="chip">(</code> <code class="chip">)</code> <code class="chip">&amp;</code> <code class="chip">|</code> <code class="chip">!</code> <code class="chip">t</code> <code class="chip">f</code> and <code class="chip">,</code>. The length is from <code class="chip num">1</code> to <code class="chip num">2 · 10^4</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Just to make sure I'm understanding this correctly</strong> — each closing parenthesis finishes one operator, and the innermost ones finish first.</p>
+      <p><em class="pause">Let me run through the example.</em> <code class="chip">&amp;(|(f))</code>: the inner <code class="chip">|(f)</code> is <code class="chip">f</code>, so <code class="chip">&amp;(f)</code> is <code class="chip">f</code>. The answer is <code class="chip">false</code>. <code class="chip">|(f,f,f,t)</code> is <code class="chip">true</code>, because one <code class="chip">t</code> is enough. <code class="chip">!(&amp;(f,t))</code>: the <code class="chip">&amp;</code> is false, so the <code class="chip">!</code> gives <code class="chip">true</code>.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">M — match</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Hmm, let me think about this for a sec.</em></p>
+      <p><strong>A naive approach would be to</strong> find an innermost pair of parentheses, work it out, write <code class="chip">t</code> or <code class="chip">f</code> in its place, and start over. Each round rescans the string, so deep nesting makes it about <code class="chip">O(n²)</code>.</p>
+      <p><strong>This problem reminds me of</strong> <strong>a stack that evaluates the innermost parentheses first</strong>. It fits because a <code class="chip">)</code> always closes the most recent operator that is still open. That's last in, first out. And when I reach a <code class="chip">)</code>, everything inside it is already plain <code class="chip">t</code> and <code class="chip">f</code>.</p>
+      <p>Recursive descent also works. On the deepest legal input it goes <code class="chip num">6667</code> calls deep, and that still ran fine on the default <code class="chip num">8 MB</code> stack. I'll pick the stack because it's iterative and one pass.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">P — plan</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p>Here's the plan.</p>
+      <div class="insight-box">
+        <span class="label">// stack = operators and t/f values whose group is still open</span><br>
+        for c in expression:<br>
+        &nbsp;&nbsp;if c is ',' or '(': skip<br>
+        &nbsp;&nbsp;if c is not ')': push c<br>
+        &nbsp;&nbsp;else: <span class="label">// close the innermost group</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;pop while top is t/f &rarr; hasT, hasF<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;op = pop <span class="em">// the operator marks where the group starts</span><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;&amp; &rarr; f if hasF · | &rarr; t if hasT · ! &rarr; flip<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;push result<br>
+        return top == 't'
+      </div>
+      <p>One: walk the string, and skip <code class="chip">,</code> and <code class="chip">(</code>.<br>
+      Two: push every <code class="chip">t</code>, <code class="chip">f</code> and operator.<br>
+      Three: at a <code class="chip">)</code>, pop values while the top is <code class="chip">t</code> or <code class="chip">f</code>, and note if I saw a <code class="chip">t</code> or an <code class="chip">f</code>. Then pop the operator and push the result. <code class="chip">&amp;</code> gives <code class="chip">f</code> if there's any <code class="chip">f</code>. <code class="chip">|</code> gives <code class="chip">t</code> if there's any <code class="chip">t</code>. <code class="chip">!</code> flips its one value. At the end, the top is the answer.</p>
+      <p><strong>Here, I'm using</strong> the stack <strong>to keep track of</strong> operators and values whose group is still open.</p>
+      <p><strong>There's a trade-off here.</strong> Recursion reads closer to the grammar, but the stack needs no call depth. <strong>One thing worth flagging</strong> — <code class="chip">,</code> and <code class="chip">(</code> carry no information. The operator marks where a group starts. <strong>Does this approach sound good, or would you rather I think of another way?</strong></p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>Sounds good. Go ahead.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">I — implement</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Alright, let me code this up. I'll think out loud as I go.</strong></p>
+<pre class="code"><span class="kw">class</span> <span class="typ">Solution</span> {
+<span class="kw">public</span>:
+    <span class="typ">bool</span> <span class="fn">parseBoolExpr</span>(<span class="typ">string</span> expression) {
+        <span class="typ">stack</span>&lt;<span class="typ">char</span>&gt; st;
+
+        <span class="kw">for</span> (<span class="typ">char</span> c : expression) {
+            <span class="kw">if</span> (c == <span class="str">','</span> || c == <span class="str">'('</span>) <span class="kw">continue</span>;
+
+            <span class="kw">if</span> (c != <span class="str">')'</span>) {
+                st.<span class="fn">push</span>(c);
+                <span class="kw">continue</span>;
+            }
+
+            <span class="typ">bool</span> hasT = <span class="kw">false</span>, hasF = <span class="kw">false</span>;
+
+            <span class="kw">while</span> (st.<span class="fn">top</span>() == <span class="str">'t'</span> || st.<span class="fn">top</span>() == <span class="str">'f'</span>) {
+                <span class="kw">if</span> (st.<span class="fn">top</span>() == <span class="str">'t'</span>) hasT = <span class="kw">true</span>;
+                <span class="kw">if</span> (st.<span class="fn">top</span>() == <span class="str">'f'</span>) hasF = <span class="kw">true</span>;
+                st.<span class="fn">pop</span>();
+            }
+
+            <span class="typ">char</span> op = st.<span class="fn">top</span>();
+            st.<span class="fn">pop</span>();
+
+            <span class="kw">if</span> (op == <span class="str">'&amp;'</span>) st.<span class="fn">push</span>(hasF ? <span class="str">'f'</span> : <span class="str">'t'</span>);
+            <span class="kw">if</span> (op == <span class="str">'|'</span>) st.<span class="fn">push</span>(hasT ? <span class="str">'t'</span> : <span class="str">'f'</span>);
+            <span class="kw">if</span> (op == <span class="str">'!'</span>) st.<span class="fn">push</span>(hasT ? <span class="str">'f'</span> : <span class="str">'t'</span>);
+        }
+
+        <span class="kw">return</span> st.<span class="fn">top</span>() == <span class="str">'t'</span>;
+    }
+};</pre>
+      <p>The loop skips <code class="chip">,</code> and <code class="chip">(</code>, and pushes anything that isn't a <code class="chip">)</code>. At a <code class="chip">)</code>, I pop while the top is <code class="chip">t</code> or <code class="chip">f</code>, and set <code class="chip">hasT</code> or <code class="chip">hasF</code>. Then I pop the operator and push one result, so the parent sees a plain value.</p>
+      <p><strong>One thing worth flagging</strong> — <code class="chip">hasT</code> and <code class="chip">hasF</code> are declared inside the loop, so they reset at every <code class="chip">)</code>. If I declared them once, outside the loop, a value from an inner group would leak into the outer one. <code class="chip">!(!(t))</code> would return <code class="chip">false</code>, but the right answer is <code class="chip">true</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>What happens if you forget to pop the operator?</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p>Then the operator stays on the stack and gets used again. Take <code class="chip">!(&amp;(f))</code>. The <code class="chip">&amp;</code> gives <code class="chip">f</code> and pushes it, but the <code class="chip">&amp;</code> is still there, under the new <code class="chip">f</code>. So the next <code class="chip">)</code> stops at that stale <code class="chip">&amp;</code>, not at the <code class="chip">!</code>. It returns <code class="chip">false</code>, but the right answer is <code class="chip">true</code>. And this is also why the while loop knows where to stop: an operator is never <code class="chip">t</code> or <code class="chip">f</code>.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">R — review</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Let's dry-run the code with an example.</strong> <code class="chip">|(&amp;(t,f,t),!(t))</code>. I expect <code class="chip">false</code>.</p>
+      <div class="trace-wrap">
+      <table class="trace nowrap" style="min-width:400px;">
+        <caption>every ) pops t/f values, pops one operator, pushes one result</caption>
+        <thead><tr><th>i</th><th>char</th><th>action</th><th>stack (bottom → top)</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>|</td><td>push |</td><td>[ | ]</td></tr>
+          <tr><td>1</td><td>(</td><td>skip</td><td>[ | ]</td></tr>
+          <tr><td>2</td><td>&amp;</td><td>push &amp;</td><td>[ | &amp; ]</td></tr>
+          <tr><td>3</td><td>(</td><td>skip</td><td>[ | &amp; ]</td></tr>
+          <tr><td>4</td><td>t</td><td>push t</td><td>[ | &amp; t ]</td></tr>
+          <tr><td>5</td><td>,</td><td>skip</td><td>[ | &amp; t ]</td></tr>
+          <tr><td>6</td><td>f</td><td>push f</td><td>[ | &amp; t f ]</td></tr>
+          <tr><td>7</td><td>,</td><td>skip</td><td>[ | &amp; t f ]</td></tr>
+          <tr><td>8</td><td>t</td><td>push t</td><td>[ | &amp; t f t ]</td></tr>
+          <tr class="highlight-row"><td>9</td><td>)</td><td class="hit">pop t, f, t → hasT=1, hasF=1<br>pop &amp; → push f</td><td>[ | f ]</td></tr>
+          <tr><td>10</td><td>,</td><td>skip</td><td>[ | f ]</td></tr>
+          <tr><td>11</td><td>!</td><td>push !</td><td>[ | f ! ]</td></tr>
+          <tr><td>12</td><td>(</td><td>skip</td><td>[ | f ! ]</td></tr>
+          <tr><td>13</td><td>t</td><td>push t</td><td>[ | f ! t ]</td></tr>
+          <tr><td>14</td><td>)</td><td>pop t → hasT=1, hasF=0<br>pop ! → push f</td><td>[ | f f ]</td></tr>
+          <tr><td>15</td><td>)</td><td>pop f, f → hasT=0, hasF=1<br>pop | → push f</td><td>[ f ]</td></tr>
+          <tr><td>answer</td><td colspan="3"><span class="answer-cell">top = 'f' → false</span> · 10 pushes, 9 pops, max stack 5</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The row that decides it is the first <code class="chip">)</code>, at <code class="chip">i = 9</code>. The stack is <code class="chip">[| &amp; t f t]</code>. I pop <code class="chip">t</code>, <code class="chip">f</code>, <code class="chip">t</code>, so I saw both a <code class="chip">t</code> and an <code class="chip">f</code>. Then I pop the <code class="chip">&amp;</code>. An <code class="chip">&amp;</code> with any <code class="chip">f</code> is <code class="chip">f</code>, so I push <code class="chip">f</code>. <code class="chip">!(t)</code> also pushes <code class="chip">f</code>. The last <code class="chip">)</code> pops <code class="chip">f</code> and <code class="chip">f</code>, finds no <code class="chip">t</code>, and the <code class="chip">|</code> gives <code class="chip">f</code>. That's <code class="chip num">10</code> pushes and <code class="chip num">9</code> pops.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Let me walk through that edge case too.</em> <code class="chip">&amp;(t,!(f))</code>. I expect <code class="chip">true</code>.</p>
+      <div class="trace-wrap">
+      <table class="trace nowrap" style="min-width:380px;">
+        <caption>the second t on the stack is the result of !(f)</caption>
+        <thead><tr><th>i</th><th>char</th><th>action</th><th>stack (bottom → top)</th></tr></thead>
+        <tbody>
+          <tr><td>0</td><td>&amp;</td><td>push &amp;</td><td>[ &amp; ]</td></tr>
+          <tr><td>1</td><td>(</td><td>skip</td><td>[ &amp; ]</td></tr>
+          <tr><td>2</td><td>t</td><td>push t</td><td>[ &amp; t ]</td></tr>
+          <tr><td>3</td><td>,</td><td>skip</td><td>[ &amp; t ]</td></tr>
+          <tr><td>4</td><td>!</td><td>push !</td><td>[ &amp; t ! ]</td></tr>
+          <tr><td>5</td><td>(</td><td>skip</td><td>[ &amp; t ! ]</td></tr>
+          <tr><td>6</td><td>f</td><td>push f</td><td>[ &amp; t ! f ]</td></tr>
+          <tr><td>7</td><td>)</td><td>pop f → hasT=0, hasF=1<br>pop ! → push t</td><td>[ &amp; t t ]</td></tr>
+          <tr class="highlight-row"><td>8</td><td>)</td><td class="hit">pop t, t → hasT=1, hasF=0<br>pop &amp; → push t</td><td>[ t ]</td></tr>
+          <tr><td>answer</td><td colspan="3"><span class="answer-cell">top = 't' → true</span></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p>The first <code class="chip">)</code> pops <code class="chip">f</code>, pops the <code class="chip">!</code>, and pushes <code class="chip">t</code>. The row that matters is the second one. It pops two <code class="chip">t</code> values, and one of them came from the inner <code class="chip">!(f)</code>. It starts with fresh flags, so it sees no <code class="chip">f</code>, and the <code class="chip">&amp;</code> pushes <code class="chip">t</code>. So <code class="chip">true</code>. If the flags were not reset, the old <code class="chip">f</code> would leak in, and the answer would be <code class="chip">false</code>. If the <code class="chip">!</code> forgot to flip, it would also be <code class="chip">false</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><strong>Let's also test with corner cases.</strong></p>
+      <p>• Just <code class="chip">"t"</code>: there's no <code class="chip">)</code> at all. I push once, and the answer is <code class="chip">true</code>.<br>
+      • The deepest input: <code class="chip">"!("</code> <code class="chip num">6666</code> times, then <code class="chip">t</code>, then the same number of <code class="chip">)</code>. That's length <code class="chip num">19999</code>. The stack peaks at <code class="chip num">6667</code>, and the answer is <code class="chip">true</code>.<br>
+      • The widest OR: <code class="chip">|(</code>, then <code class="chip">f,</code> <code class="chip num">9998</code> times, then <code class="chip">t)</code>. The stack peaks at <code class="chip num">10000</code>, the one <code class="chip">)</code> pops <code class="chip num">10000</code> times, every value plus the operator, and the answer is <code class="chip">true</code>.</p>
+    </div>
+  </div>
+
+  <div class="stage"><span class="tag">E — evaluate</span></div>
+
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Let me think about complexity here.</em> <strong>The time complexity is</strong> <code class="chip">O(n)</code>. Every character is pushed at most once. In every test, the number of pushes was exactly the number of characters that are not <code class="chip">,</code> or <code class="chip">(</code>. Each pushed item is popped at most once, so the while loop is linear in total, not per character. <strong>The space complexity is</strong> <code class="chip">O(n)</code> too, for the stack.</p>
+      <p><strong>In the worst-case scenario,</strong> the deepest input, length <code class="chip num">19999</code>, took <code class="chip num">27.2 µs</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar c">C</div>
+    <div class="body">
+      <div class="role c">CANDIDATE</div>
+      <p><em class="pause">Oh, one more thing —</em> why <code class="chip">st.top()</code> is always safe inside the while loop. The input is valid, so every group of values sits on top of its operator. An operator is never <code class="chip">t</code> or <code class="chip">f</code>, so the loop always stops at it, before the stack runs empty. And at the end, exactly one value is left, so the answer is just whether the top is <code class="chip">'t'</code>.</p>
+    </div>
+  </div>
+
+  <div class="turn">
+    <div class="avatar i">I</div>
+    <div class="body">
+      <div class="role i">INTERVIEWER</div>
+      <p>Nicely done. Three things stood out. You explained why the stack fits: the innermost group closes first, and its operator marks where it starts. You showed why the flags must reset at every <code class="chip">)</code>, with <code class="chip">!(!(t))</code>. And you showed why the operator must be popped. For the record, the code matched a recursive parser on <code class="chip num">142,621,826</code> expressions, with <code class="chip num">0</code> mismatches. Good work.</p>
+    </div>
+  </div>
+
+</div>
+<script>window.MOCK_CUES = [0.0, 25.29, 43.48, 61.88, 91.46, 139.53, 192.78, 195.56, 234.72, 238.15, 263.65, 302.41, 334.7, 377.8, 410.1, 431.26]</script>
+<script src="../../../../assets/js/mock-audio.js"></script>
+</body>
+</html>

@@ -367,6 +367,9 @@ RATING_NOTES = {
     '01': [
         ('p1001','Grid Illumination',                 'grid-illumination',                 'hard','done'),
     ],
+    '04': [
+        ('p1106','Parsing A Boolean Expression',                 'parsing-a-boolean-expression',                 'hard','done'),
+    ],
     '07': [
         ('p1080','Insufficient Nodes in Root to Leaf Paths',      'insufficient-nodes-in-root-to-leaf-paths',      'med', 'done'),
     ],

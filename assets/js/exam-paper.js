@@ -61,7 +61,7 @@
     });
     blanks.forEach(b => {
       const pts = +b.dataset.pts || 0, ok = okBlank(b); max += pts; if (ok) got += pts;
-      mark(b, ok, pts, ok ? '' : (b.dataset.show || b.dataset.ans || '').split('|')[0]);
+      mark(b, ok, pts, ok ? '' : (b.dataset.show || (b.dataset.ans || '').split('|')[0]));
     });
     if (scoreEl) scoreEl.textContent = got + ' / ' + max;
     ep.classList.add('is-graded');
