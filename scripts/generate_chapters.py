@@ -369,6 +369,7 @@ RATING_NOTES = {
     ],
     '04': [
         ('p1106','Parsing A Boolean Expression',                 'parsing-a-boolean-expression',                 'hard','done'),
+        ('p1130','Minimum Cost Tree From Leaf Values',           'minimum-cost-tree-from-leaf-values',           'med', 'done'),
     ],
     '07': [
         ('p1080','Insufficient Nodes in Root to Leaf Paths',      'insufficient-nodes-in-root-to-leaf-paths',      'med', 'done'),
