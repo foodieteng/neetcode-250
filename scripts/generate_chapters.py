@@ -391,6 +391,7 @@ RATING_NOTES = {
     '17': [
         ('p1015','Smallest Integer Divisible by K',               'smallest-integer-divisible-by-k',               'med', 'done'),
         ('p1073','Adding Two Negabinary Numbers',                 'adding-two-negabinary-numbers',                 'med', 'done'),
+        ('p1131','Maximum of Absolute Value Expression',          'maximum-of-absolute-value-expression',          'med', 'done'),
     ],
 }
 

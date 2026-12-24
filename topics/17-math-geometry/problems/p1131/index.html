@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1131 · Maximum of Absolute Value Expression // CONCEPT // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+  <style>
+    /* p1131:行內程式碼不從中間斷行;表格放不下時在自己的框裡橫向捲動 */
+    .sc-section code { white-space: nowrap; }
+    .p1131-tw { overflow-x: auto; }
+    .p1131-tw .sc-table { min-width: 480px; }
+    .p1131-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">17 · Math &amp; Geometry</a> / P1131</span>
+    <span><a href="https://leetcode.com/problems/maximum-of-absolute-value-expression/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">絕對值表示式的最大值</h1>
+    <p class="sc-mast__subtitle">// CONCEPT · 枚舉正負號，拆掉絕對值</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★☆☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1131</span>
+      <span class="sc-mast__sep">|</span>
+      <span>MEDIUM</span>
+      <span class="sc-mast__sep">|</span>
+      <span>枚舉正負號 · O(n)</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 1 / 3 · CONCEPT
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 題目簡介 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">題目簡介<span class="sc-section__title-en">// THE QUESTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">QUESTION</span>
+      <p>
+        給兩個長度相同的整數陣列 <code>arr1</code> 和 <code>arr2</code>。任選兩個 index <code>i</code> 和 <code>j</code>，把三個差的絕對值加起來：
+        <code>|arr1[i] - arr1[j]|</code> + <code>|arr2[i] - arr2[j]|</code> + <code>|i - j|</code>。回傳這個值<strong>最大是多少</strong>。
+        長度在 <code><span class="nm">2</span></code> 到 <code><span class="nm">40000</span></code> 之間，數值在 <code>-<span class="nm">10</span>⁶</code> 到 <code><span class="nm">10</span>⁶</code> 之間。
+      </p>
+    </div>
+
+    <p>
+      真正的困難是絕對值：它把 <code>i</code> 和 <code>j</code> 綁在一起，看起來只能一對一對算。只要拆掉絕對值，<code>i</code> 和 <code>j</code> 就能分開處理。
+      下面用 <code>a</code> 代表 <code>arr1</code>，用 <code>b</code> 代表 <code>arr2</code>。
+    </p>
+  </section>
+
+  <!-- ════════════ 2 · 從題目判斷分類 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">從題目判斷分類<span class="sc-section__title-en">// PATTERN SIGNALS</span></h2>
+    </div>
+
+    <p>每一個判斷都對應到題目裡的一句話，再用排除法刪掉誘答：</p>
+    <ol>
+      <li><strong>看 input：每個 index 有三個數字。</strong>把 <code>(a[i], b[i], i)</code> 看成三維空間的一個點，三個絕對差值相加就是兩點的 <strong>Manhattan distance</strong>。</li>
+      <li><strong>看 output：任意兩點的最大距離。</strong>題目只要最大值，不用回傳是哪兩點，所以不必列出每一對。</li>
+      <li><strong>翻譯絕對值。</strong><code>|x| = max(x, -x)</code>，一個絕對值就是兩種正負號取大的。三個絕對值一起展開，就是 <code><span class="nm">2</span>³ = <span class="nm">8</span></code> 種組合。</li>
+      <li><strong>刪掉兩個誘答。</strong>只比相鄰的 index 不行，因為最遠的兩點不一定相鄰。三項各自取最大再相加也不行，因為三項的最大值可能來自不同的 <code>(i, j)</code>。</li>
+      <li><strong>用 constraint 驗證。</strong><code>n = <span class="nm">40000</span></code> 時有 <code><span class="nm">799980000</span></code> 對，<code>O(n²)</code> 太慢。枚舉正負號只要掃 <code><span class="nm">4</span></code> 遍，一共 <code><span class="nm">160000</span></code> 步。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 3 · 為什麼枚舉正負號 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">為什麼枚舉正負號<span class="sc-section__title-en">// WHY</span></h2>
+    </div>
+
+    <div class="sc-ko">
+      <div class="sc-ko__row">
+        <div class="sc-ko-card sc-ko-card--bad">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">A</span>
+            <span class="sc-ko-card__title">三項各自取最大再相加</span>
+            <span class="sc-ko-card__o">O(n)</span>
+          </div>
+          <div class="sc-ko-card__body">先算 <code>max(a) - min(a)</code>，再算 <code>max(b) - min(b)</code>，最後加 <code>n - <span class="nm">1</span></code>。三項的最大值可能來自不同的兩點。官方範例 2 會得到 <code><span class="nm">26</span></code>，正解是 <code><span class="nm">20</span></code>。窮舉 <code><span class="nm">406875</span></code> 組，錯 <code><span class="nm">360000</span></code> 組。</div>
+          <div class="sc-ko-card__verdict">× REJECT · WRONG ANSWER</div>
+        </div>
+
+        <div class="sc-ko-card sc-ko-card--mid">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">B</span>
+            <span class="sc-ko-card__title">雙層迴圈比每一對</span>
+            <span class="sc-ko-card__o">O(n²)</span>
+          </div>
+          <div class="sc-ko-card__body">每一對 <code>(i, j)</code> 都算一次，答案一定對，對拍時就用它當參考解。<code>n = <span class="nm">40000</span></code> 時要算 <code><span class="nm">799980000</span></code> 對，實測 <code><span class="nm">688.2</span></code> ms。</div>
+          <div class="sc-ko-card__verdict">△ REJECT · TOO SLOW</div>
+        </div>
+      </div>
+
+      <div class="sc-ko__arrow">BOTH FAIL · ADOPT</div>
+
+      <div class="sc-ko-card sc-ko-card--good">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">C</span>
+            <span class="sc-ko-card__title">枚舉正負號，每組求 max − min</span>
+            <span class="sc-ko-card__o">O(n)</span>
+          </div>
+          <div class="sc-ko-card__body">固定一組正負號之後，絕對值消失，每個 index 只剩一個數字 <code>val</code>。這一組的最大差就是 <code>max(val) - min(val)</code>。四組各掃一遍，取最大的。<code>n = <span class="nm">40000</span></code> 實測約 <code><span class="nm">0.1</span></code> ms。</div>
+          <div class="sc-ko-card__verdict">● ADOPT · FOUR LINEAR SCANS</div>
+        </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 4 · 核心策略 · 三步驟 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">4</span>
+      <h2 class="sc-section__title">核心策略 · 三步驟<span class="sc-section__title-en">// STRATEGY</span></h2>
+    </div>
+
+    <ol>
+      <li><strong>枚舉正負號</strong> —— <code>s1</code> 和 <code>s2</code> 各取 <code>-<span class="nm">1</span></code> 和 <code>+<span class="nm">1</span></code>，一共 <code><span class="nm">4</span></code> 組。<code>i</code> 的符號固定為正。</li>
+      <li><strong>每組掃一遍</strong> —— <code>val</code> = <code>s1 * arr1[i]</code> + <code>s2 * arr2[i]</code> + <code>i</code>，記錄這一組的最小值 <code>mn</code> 和最大值 <code>mx</code>。</li>
+      <li><strong>更新答案</strong> —— <code>ans</code> = <code>max(ans, mx - mn)</code>，四組都掃完就回傳 <code>ans</code>。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 5 · 動畫演示 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">5</span>
+      <h2 class="sc-section__title">動畫演示<span class="sc-section__title-en">// GENERAL · EDGE CASE</span></h2>
+    </div>
+
+    <p style="margin:2px 0 12px;font-size:13.5px;">
+      A 用官方範例 1，看四組正負號各自掃一遍，最後一組 <code>++</code> 把答案推到 <code><span class="nm">13</span></code>。
+      B 用 <code>arr1 = [<span class="nm">1,0</span>]</code>、<code>arr2 = [<span class="nm">1,0</span>]</code>：兩個陣列都往下掉，只有第一組 <code>−−</code> 能算出正解 <code><span class="nm">3</span></code>。
+    </p>
+    <div class="sc-viz sc-viz--grid">
+      <div class="sc-viz__title">▶ A · 一般情況 · <span class="gp-nw">arr1 = [1,2,3,4]</span>，<span class="gp-nw">arr2 = [-1,4,5,6]</span></div>
+      <div class="sc-viz__cvwrap"><canvas id="vag-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vag-reset">Reset</button><button class="sc-btn" id="vag-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vag-play">Play</button><button class="sc-btn" id="vag-next">Next</button>
+        <span class="sc-viz__step" id="vag-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vag-label">載入中…</div>
+    </div>
+    <div class="sc-viz sc-viz--grid" style="margin-top:18px;">
+      <div class="sc-viz__title">▶ B · Edge case · <span class="gp-nw">n = 2</span>，答案只在 −− 這一組</div>
+      <div class="sc-viz__cvwrap"><canvas id="vae-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vae-reset">Reset</button><button class="sc-btn" id="vae-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vae-play">Play</button><button class="sc-btn" id="vae-next">Next</button>
+        <span class="sc-viz__step" id="vae-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vae-label">載入中…</div>
+    </div>
+  </section>
+
+  <!-- ════════════ 6 · 推導：怎麼拆掉絕對值 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">6</span>
+      <h2 class="sc-section__title">推導：怎麼拆掉絕對值<span class="sc-section__title-en">// LEMMA · SIGNS + SPLIT</span></h2>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">從一個絕對值開始，變成最大值減最小值</div>
+      <div class="sc-dark-box__body">
+        <p style="margin:0 0 10px;">
+          <strong>① 先看只有一項。</strong>任選兩個 index，<code>|a[i] - a[j]|</code> 最大就是 <code>max(a) - min(a)</code>。
+          只要記最大值和最小值，掃一遍就好，從 <code>O(n²)</code> 降到 <code>O(n)</code>。目標是把三項也變成這個樣子。
+        </p>
+        <p style="margin:0 0 10px;">
+          <strong>② 用正負號展開絕對值。</strong><code>|x| = max(x, -x)</code>。三個絕對值各選一個符號，有 <code><span class="nm">8</span></code> 種組合，
+          原式就是這 <code><span class="nm">8</span></code> 種組合裡最大的那個。
+        </p>
+        <p style="margin:0 0 10px;">
+          <strong>③ 把 i 和 j 分開。</strong>例如選 <code>+</code>、<code>−</code>、<code>+</code>：
+          <code>(a[i]-a[j])</code> − <code>(b[i]-b[j])</code> + <code>(i-j)</code>，
+          重新整理成 <code>(a[i]-b[i]+i)</code> − <code>(a[j]-b[j]+j)</code>。
+          令 <code>f(k) = a[k] - b[k] + k</code>，就變成 <code>f(i) - f(j)</code>，最大值是 <code>max(f) - min(f)</code>，回到 ①。
+        </p>
+        <p style="margin:0;">
+          <strong>④ 8 組只要算 4 組。</strong>三個符號全部反過來，<code>f</code> 變成 <code>-f</code>，而 <code>max(-f) - min(-f)</code> = <code>max(f) - min(f)</code>，結果一樣。
+          所以每兩組只要算一組：把 <code>i</code> 的符號固定為正，剩下 <code><span class="nm">4</span></code> 組。
+        </p>
+      </div>
+    </div>
+
+    <p style="margin-top:14px;">四組的轉換函數，和官方範例 1 各組算出的結果：</p>
+    <div class="p1131-tw"><table class="sc-table">
+      <thead><tr><th>三個符號</th><th>轉換函數</th><th>範例 1 的四個值</th><th>最大減最小</th></tr></thead>
+      <tbody>
+        <tr><td><code>− − +</code></td><td><code>-a[i] - b[i] + i</code></td><td><code><span class="nm">0</span>, -<span class="nm">5</span>, -<span class="nm">6</span>, -<span class="nm">7</span></code></td><td><code><span class="nm">7</span></code></td></tr>
+        <tr><td><code>− + +</code></td><td><code>-a[i] + b[i] + i</code></td><td><code>-<span class="nm">2</span>, <span class="nm">3</span>, <span class="nm">4</span>, <span class="nm">5</span></code></td><td><code><span class="nm">7</span></code></td></tr>
+        <tr><td><code>+ − +</code></td><td><code>a[i] - b[i] + i</code></td><td><code><span class="nm">2</span>, -<span class="nm">1</span>, <span class="nm">0</span>, <span class="nm">1</span></code></td><td><code><span class="nm">3</span></code></td></tr>
+        <tr><td><code>+ + +</code></td><td><code>a[i] + b[i] + i</code></td><td><code><span class="nm">0</span>, <span class="nm">7</span>, <span class="nm">10</span>, <span class="nm">13</span></code></td><td><code><span class="nm">13</span></code></td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 7 · 最佳解證明 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">7</span>
+      <h2 class="sc-section__title">最佳解證明<span class="sc-section__title-en">// PROOF · TWO DIRECTIONS</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">CLAIM</span>
+      <p>四組的 <code>max(val) - min(val)</code> 取最大，等於所有 <code>(i, j)</code> 裡原式的最大值。</p>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">PROOF · 手法：兩個方向各證一次（不會多、不會少）</div>
+      <div class="sc-dark-box__body">
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>不會多。</strong>任何數都滿足 <code>x ≤ |x|</code> 和 <code>-x ≤ |x|</code>。所以不管選哪一組符號，<code>val(i) - val(j)</code> 都不會超過這兩點的原式。選錯符號只會低估，不會高估。</li>
+          <li><strong>不會少。</strong>假設原式在 <code>(i, j)</code> 取到最大。原式對 <code>i</code> 和 <code>j</code> 對稱，可以設 <code>i &gt; j</code>，所以 <code>|i - j| = i - j</code>，<code>i</code> 的符號就是正的。</li>
+          <li><strong>這一組一定枚舉得到。</strong><code>s1</code> 選 <code>a[i] - a[j]</code> 的正負號，<code>s2</code> 選 <code>b[i] - b[j]</code> 的正負號（差是 <code><span class="nm">0</span></code> 時選哪個都一樣）。這一組的 <code>val(i) - val(j)</code> 剛好等於原式，所以答案至少有這麼大。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">面試這樣說 · 30 秒</span>
+      <p>
+        絕對值就是正負兩種取大的，所以我直接枚舉正負號。固定一組符號之後，式子可以拆成 val(i) 減 val(j)，最大值就是最大的 val 減最小的 val，掃一遍就有。
+        三個符號本來有八組，但全部反號結果一樣，所以固定 index 的符號為正，只剩四組。
+        選錯符號只會低估，正確的那一組一定枚舉得到，所以四組取最大就是答案。時間 O(n)，額外空間 O(1)。
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════ 8 · 複雜度 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">8</span>
+      <h2 class="sc-section__title">複雜度<span class="sc-section__title-en">// COMPLEXITY</span></h2>
+    </div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1131-nw">T = <strong>O(n)</strong></span>　　<span class="p1131-nw">S = <strong>O(1)</strong></span></div>
+      <p class="sc-formula__hint">
+        <code><span class="nm">4</span></code> 組符號各掃一遍，<code>n = <span class="nm">40000</span></code> 時一共 <code><span class="nm">160000</span></code> 步。<code><span class="nm">4</span></code> 是常數，不隨 <code>n</code> 變大。
+      </p>
+    </div>
+
+    <div class="p1131-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>成本</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>時間</td><td><code>O(n)</code></td><td>每一步算一次 <code>val</code>，更新一次 <code>mn</code> 和 <code>mx</code></td></tr>
+        <tr><td>空間</td><td><code>O(<span class="nm">1</span>)</code></td><td>只有 <code>ans</code>、<code>mn</code>、<code>mx</code>、<code>val</code> 幾個變數</td></tr>
+        <tr><td>暴力解</td><td><code>O(n²)</code></td><td><code>n = <span class="nm">40000</span></code> 有 <code><span class="nm">799980000</span></code> 對，實測 <code><span class="nm">688.2</span></code> ms</td></tr>
+        <tr><td>常數</td><td>約 <code><span class="nm">0.1</span></code> ms</td><td><code>n = <span class="nm">40000</span></code> 隨機輸入，平均 <code><span class="nm">0.0996</span></code> ms</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 9 · 一句洞察 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">9</span>
+      <h2 class="sc-section__title">一句洞察<span class="sc-section__title-en">// INSIGHT</span></h2>
+    </div>
+
+    <div class="sc-insight">
+      看到<strong>多個絕對差值相加，求任意兩點的最大距離</strong>，就枚舉正負號，把問題變成 <strong>max − min</strong>。
+      同樣是 Manhattan distance，<a href="../../../12-advanced-graphs/problems/p1584/index.html">1584</a> 要的是連起所有點的最小成本，不是最大距離，這個方法用不上。
+    </div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager sc-pager--side">
+    <a class="sc-pager__item sc-pager__item--prev" href="../../index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">← 回 17 分類</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="code.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">程式碼與複雜度</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// ONE-LINE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">|x| = max(x, −x)。固定 i 的符號為正，枚舉 s1、s2 四組；每組算 val = s1·arr1[i] + s2·arr2[i] + i，取 max − min，四組再取最大。</div>
+    <div class="sc-summary-bar__detail">枚舉正負號 · MAXIMUM OF ABSOLUTE VALUE EXPRESSION</div>
+  </div>
+
+  <script src="../../../../assets/js/viz/_gridpaper.js"></script>
+  <script src="../../../../assets/js/viz/p1131-signenum.js"></script>
+</body>
+</html>
