@@ -212,6 +212,11 @@ TEMPLATE = r'''<!DOCTYPE html>
     .rt-table td { vertical-align: middle; }
     .rt-table th, .rt-table td { padding-left: 8px; padding-right: 8px; }
     .rt-table tr[hidden] { display: none !important; }
+
+    /* 每 10 題一組:組與組之間空一排,最左邊標第幾題到第幾題 */
+    .rt-table tr.rt-sep td { padding: 26px 8px 8px; border-bottom: 1px solid var(--line-bright);
+      font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--rust-bright); }
+    .rt-table tr.rt-sep:first-child td { padding-top: 12px; }
     .rt-cb { width: 16px; height: 16px; accent-color: var(--success); cursor: pointer; margin: 0; }
     .rt-id { font-family: var(--font-mono); font-weight: 700; color: var(--ink); white-space: nowrap; }
     .rt-rating__num { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--b); }
@@ -250,6 +255,9 @@ TEMPLATE = r'''<!DOCTYPE html>
       .rt-wrap td[data-label="題目"]::before { display: none; }
       .rt-wrap td[data-label="題目"] { display: block; padding: 10px 0; border-top: 1px dashed var(--line) !important; }
       .rt-wrap td[data-label="筆記"]:has(.rt-none) { display: none; }
+      .rt-wrap tr.rt-sep { border: none; background: none; padding: 0; margin: 0 0 10px; }
+      .rt-wrap tr.rt-sep td { display: block; padding: 14px 0 6px; }
+      .rt-wrap tr.rt-sep td::before { display: none; }
     }
   </style>
 </head>
@@ -447,11 +455,28 @@ __ROWS__
     });
     document.getElementById('rt-count').textContent = '顯示 ' + shown + ' / ' + total + ' 題';
     document.getElementById('rt-empty').hidden = shown > 0;
+    group();
     progress();
+  }
+
+  /* 依「目前的排序 + 篩選結果」每 10 題插一排分隔列 */
+  function group() {
+    [].forEach.call(body.querySelectorAll('.rt-sep'), function (s) { body.removeChild(s); });
+    var vis = [].filter.call(body.children, function (tr) { return !tr.hidden; });
+    for (var i = 0; i < vis.length; i += 10) {
+      var sep = document.createElement('tr'), td = document.createElement('td');
+      var last = Math.min(i + 10, vis.length);
+      sep.className = 'rt-sep';
+      td.colSpan = 11;
+      td.textContent = last > i + 1 ? (i + 1) + ' – ' + last : String(last);
+      sep.appendChild(td);
+      body.insertBefore(sep, vis[i]);
+    }
   }
 
   function sortRows() {
     rows.slice().sort(orders[state.sort]).forEach(function (tr) { body.appendChild(tr); });
+    group();
   }
 
   function progress() {
