@@ -388,6 +388,9 @@ RATING_NOTES = {
         ('p1035','Uncrossed Lines',                              'uncrossed-lines',                              'med', 'done'),
         ('p1092','Shortest Common Supersequence',                'shortest-common-supersequence',                'hard','done'),
     ],
+    '15': [
+        ('p1147','Longest Chunked Palindrome Decomposition',        'longest-chunked-palindrome-decomposition',        'hard','done'),
+    ],
     '17': [
         ('p1015','Smallest Integer Divisible by K',               'smallest-integer-divisible-by-k',               'med', 'done'),
         ('p1073','Adding Two Negabinary Numbers',                 'adding-two-negabinary-numbers',                 'med', 'done'),
