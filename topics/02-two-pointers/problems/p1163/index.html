@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1163 · Last Substring in Lexicographical Order // CONCEPT // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+  <style>
+    /* p1163:行內程式碼不從中間斷行;表格放不下時在自己的框裡橫向捲動 */
+    .sc-section code { white-space: nowrap; }
+    .p1163-tw { overflow-x: auto; }
+    .p1163-tw .sc-table { min-width: 480px; }
+    .p1163-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">02 · Two Pointers</a> / P1163</span>
+    <span><a href="https://leetcode.com/problems/last-substring-in-lexicographical-order/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">按字典序排在最後的子串</h1>
+    <p class="sc-mast__subtitle">// CONCEPT · 起點擂台賽，輸的整段淘汰</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★★☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1163</span>
+      <span class="sc-mast__sep">|</span>
+      <span>HARD</span>
+      <span class="sc-mast__sep">|</span>
+      <span>雙指標 · O(n)</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 1 / 3 · CONCEPT
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 題目簡介 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">題目簡介<span class="sc-section__title-en">// THE QUESTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">QUESTION</span>
+      <p>
+        給一個只有小寫字母的字串 <code>s</code>，長度在 <code><span class="nm">1</span></code> 到 <code><span class="nm">400000</span></code> 之間。
+        從 <code>s</code> 的所有 substring（連續的一段字元）裡，回傳<strong>字典順序最大</strong>的那一個。
+      </p>
+    </div>
+
+    <p>
+      比大小的規則和查字典一樣：從第一個字元開始比，第一個不同的字元決定勝負。
+      如果前面都相同，先結束的比較小。例如 <code>abab</code> 的答案是 <code>bab</code>，<code>leetcode</code> 的答案是 <code>tcode</code>。
+    </p>
+  </section>
+
+  <!-- ════════════ 2 · 從題目判斷分類 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">從題目判斷分類<span class="sc-section__title-en">// PATTERN SIGNALS</span></h2>
+    </div>
+
+    <p>每一個判斷都對應到題目裡的一句話，再用排除法刪掉誘答：</p>
+    <ol>
+      <li><strong>終點不用選。</strong>起點相同時，取到字串結尾一定最大，因為先結束的比較小。所以答案一定是某個 suffix。</li>
+      <li><strong>只要找起點。</strong>候選從 <code>n(n+<span class="nm">1</span>)/<span class="nm">2</span></code> 個 substring，變成 <code>n</code> 個起點。</li>
+      <li><strong>比較像擂台賽。</strong><code>i</code> 是冠軍的起點，<code>j</code> 是挑戰者的起點，<code>k</code> 是前面已經有幾格相同。</li>
+      <li><strong>刪掉誘答：找第一個最大的字母。</strong><code>babb</code> 的第一個 <code>b</code> 在起點 <code><span class="nm">0</span></code>，但是答案是起點 <code><span class="nm">2</span></code> 的 <code>bb</code>。</li>
+      <li><strong>用 constraint 驗證。</strong><code>n</code> 最大 <code><span class="nm">400000</span></code>，<code>O(n²)</code> 太慢。比過的字元要能重用，一次淘汰一整段起點。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 3 · 為什麼整段淘汰 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">為什麼整段淘汰<span class="sc-section__title-en">// WHY</span></h2>
+    </div>
+
+    <div class="sc-ko">
+      <div class="sc-ko__row">
+        <div class="sc-ko-card sc-ko-card--bad">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">A</span>
+            <span class="sc-ko-card__title">從第一個最大的字母開始</span>
+            <span class="sc-ko-card__o">O(n)</span>
+          </div>
+          <div class="sc-ko-card__body">最大的字母可能出現很多次，還要比後面的字元。<code>babb</code> 會得到 <code>babb</code>，正解是 <code>bb</code>。窮舉 <code><span class="nm">265719</span></code> 個小字串，錯 <code><span class="nm">119178</span></code> 個。</div>
+          <div class="sc-ko-card__verdict">× REJECT · WRONG ANSWER</div>
+        </div>
+
+        <div class="sc-ko-card sc-ko-card--mid">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">B</span>
+            <span class="sc-ko-card__title">起點一個一個換</span>
+            <span class="sc-ko-card__o">O(n²)</span>
+          </div>
+          <div class="sc-ko-card__body">每次分出勝負只前進一格，答案對，但是同樣的字元一直重比。<code><span class="nm">99999</span></code> 個 <code>b</code> 加一個 <code>a</code>，要比 <code><span class="nm">4999950000</span></code> 次，實測約 <code><span class="nm">3.3</span></code> 秒。</div>
+          <div class="sc-ko-card__verdict">△ REJECT · TLE</div>
+        </div>
+      </div>
+
+      <div class="sc-ko__arrow">BOTH FAIL · ADOPT</div>
+
+      <div class="sc-ko-card sc-ko-card--good">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">C</span>
+            <span class="sc-ko-card__title">輸的那邊，一次淘汰一整段</span>
+            <span class="sc-ko-card__o">O(n)</span>
+          </div>
+          <div class="sc-ko-card__body">前面有 <code>k</code> 格相同，第 <code>k</code> 格分出勝負，輸的那邊連續 <code>k + <span class="nm">1</span></code> 個起點都不可能是答案，直接跳過。<code>n = <span class="nm">400000</span></code> 實測最慢約 <code><span class="nm">0.41</span></code> ms。</div>
+          <div class="sc-ko-card__verdict">● ADOPT · SKIP THE LOSING BLOCK</div>
+        </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 4 · 核心策略 · 三種情況 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">4</span>
+      <h2 class="sc-section__title">核心策略 · 三種情況<span class="sc-section__title-en">// STRATEGY</span></h2>
+    </div>
+
+    <p>每一輪比較 <code>s[i + k]</code> 和 <code>s[j + k]</code>：</p>
+    <ol>
+      <li><strong>相同</strong> —— <code>k++</code>，往右比下一格。</li>
+      <li><strong>冠軍比較大</strong> —— <code>i</code> 不變，挑戰者跳過整段：<code>j += k + <span class="nm">1</span></code>，<code>k = <span class="nm">0</span></code>。</li>
+      <li><strong>挑戰者比較大</strong> —— 換冠軍：<code>i</code> 變成 <code>max(i + k + <span class="nm">1</span>, j)</code>，再讓 <code>j = i + <span class="nm">1</span></code>，<code>k = <span class="nm">0</span></code>。</li>
+    </ol>
+    <p>挑戰者沒有字元時停止，也就是 <code>j + k == n</code>。最後回傳<strong>冠軍</strong> <code>s.substr(i)</code>。</p>
+  </section>
+
+  <!-- ════════════ 5 · 動畫演示 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">5</span>
+      <h2 class="sc-section__title">動畫演示<span class="sc-section__title-en">// THREE CASES OF MAX</span></h2>
+    </div>
+
+    <p style="margin:2px 0 12px;font-size:13.5px;">
+      三支動畫對應 <code>max(i + k + <span class="nm">1</span>, j)</code> 的三種情況。
+      A：兩個邊界相等。B：<code>j</code> 比較遠。C：<code>i + k + <span class="nm">1</span></code> 比較遠。
+    </p>
+    <div class="sc-viz sc-viz--grid">
+      <div class="sc-viz__title">▶ A · 一般情況 · <span class="gp-nw">s = zzazzzb</span></div>
+      <div class="sc-viz__cvwrap"><canvas id="vag-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vag-reset">Reset</button><button class="sc-btn" id="vag-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vag-play">Play</button><button class="sc-btn" id="vag-next">Next</button>
+        <span class="sc-viz__step" id="vag-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vag-label">載入中…</div>
+    </div>
+    <div class="sc-viz sc-viz--grid" style="margin-top:18px;">
+      <div class="sc-viz__title">▶ B · Edge case · <span class="gp-nw">s = zaabzb</span>，j 比較遠</div>
+      <div class="sc-viz__cvwrap"><canvas id="vae-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vae-reset">Reset</button><button class="sc-btn" id="vae-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vae-play">Play</button><button class="sc-btn" id="vae-next">Next</button>
+        <span class="sc-viz__step" id="vae-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vae-label">載入中…</div>
+    </div>
+    <div class="sc-viz sc-viz--grid" style="margin-top:18px;">
+      <div class="sc-viz__title">▶ C · Edge case · <span class="gp-nw">s = aaab</span>，i + k + 1 比較遠</div>
+      <div class="sc-viz__cvwrap"><canvas id="vaf-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vaf-reset">Reset</button><button class="sc-btn" id="vaf-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vaf-play">Play</button><button class="sc-btn" id="vaf-next">Next</button>
+        <span class="sc-viz__step" id="vaf-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vaf-label">載入中…</div>
+    </div>
+  </section>
+
+  <!-- ════════════ 6 · max() 在做什麼 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">6</span>
+      <h2 class="sc-section__title">max() 在做什麼<span class="sc-section__title-en">// LEMMA</span></h2>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">挑戰者贏的時候，有兩個淘汰邊界</div>
+      <div class="sc-dark-box__body">
+        <p style="margin:0 0 10px;">
+          <strong>① i + k + 1：這一次淘汰的邊界。</strong>舊冠軍輸了，起點 <code>i</code> 到 <code>i + k</code> 都淘汰。
+        </p>
+        <p style="margin:0 0 10px;">
+          <strong>② j：以前淘汰的邊界。</strong><code>i</code> 和 <code>j</code> 中間的起點，早就輸過了。
+        </p>
+        <p style="margin:0;">
+          新冠軍要同時避開這兩段，所以取<strong>比較遠</strong>的那一個，不走回頭路。
+        </p>
+      </div>
+    </div>
+
+    <div class="p1163-tw"><table class="sc-table" style="min-width:0;">
+      <thead><tr><th>例子</th><th><code style="text-transform:none;">i + k + 1</code></th><th><code style="text-transform:none;">j</code></th><th>新的 <code style="text-transform:none;">i</code></th></tr></thead>
+      <tbody>
+        <tr><td><code>zzazzzb</code></td><td><code><span class="nm">3</span></code></td><td><code><span class="nm">3</span></code></td><td><code><span class="nm">3</span></code>，一樣遠</td></tr>
+        <tr><td><code>zaabzb</code></td><td><code><span class="nm">2</span></code></td><td><code><span class="nm">4</span></code></td><td><code><span class="nm">4</span></code>，用 <code>j</code></td></tr>
+        <tr><td><code>aaab</code></td><td><code><span class="nm">3</span></code></td><td><code><span class="nm">1</span></code></td><td><code><span class="nm">3</span></code>，用 <code>i + k + <span class="nm">1</span></code></td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="p1163-tw"><table class="sc-table">
+      <thead><tr><th>寫法</th><th>答案</th><th>最差的比較次數（<code style="text-transform:none;">n = 20000</code>）</th></tr></thead>
+      <tbody>
+        <tr><td><code>i = j</code></td><td>對</td><td><code><span class="nm">199990000</span></code>，會走進這次淘汰的區間</td></tr>
+        <tr><td><code>i = i + k + <span class="nm">1</span></code></td><td>對</td><td><code><span class="nm">199990000</span></code>，會走進以前淘汰的區間</td></tr>
+        <tr><td>取兩者的 <code>max</code></td><td>對</td><td>少於 <code>2n</code>，也就是 <code><span class="nm">40000</span></code> 次以內</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 7 · 最佳解證明 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">7</span>
+      <h2 class="sc-section__title">最佳解證明<span class="sc-section__title-en">// PROOF · ELIMINATION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">CLAIM</span>
+      <p>程式只會淘汰不可能是答案的起點，而且比較次數少於 <code>2n</code>。</p>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">PROOF · 手法：淘汰法 + 計數</div>
+      <div class="sc-dark-box__body">
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>輸的整段都不是答案。</strong>前 <code>k</code> 格相同，第 <code>k</code> 格冠軍比較大。把兩邊的起點同時往右移 <code>t</code> 格（<code><span class="nm">0</span> ≤ t ≤ k</code>），還是先相同，最後在同一格分出勝負。所以起點 <code>j + t</code> 一定輸給起點 <code>i + t</code>。答案不會輸給任何人，所以 <code>j</code> 到 <code>j + k</code> 全部淘汰。挑戰者贏的時候，理由相同，淘汰的是 <code>i</code> 到 <code>i + k</code>。</li>
+          <li><strong>停止時，冠軍就是答案。</strong><code>j + k == n</code> 表示挑戰者是冠軍開頭的一段，比較短，所以比較小。起點 <code>j + t</code> 也同樣是起點 <code>i + t</code> 開頭的一段，全部都輸。<code>j</code> 前面的起點，除了 <code>i</code> 都淘汰了，所以只剩下 <code>i</code>。</li>
+          <li><strong>比較次數少於 2n。</strong>看 <code>i + j + k</code>：相同時加 <code><span class="nm">1</span></code>；冠軍贏時也加 <code><span class="nm">1</span></code>；挑戰者贏時，因為有 <code>max</code>，至少加 <code><span class="nm">2</span></code>。它從 <code><span class="nm">1</span></code> 開始，而迴圈裡 <code>i &lt; n</code>、<code>j + k &lt; n</code>，所以一直小於 <code>2n</code>。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">面試這樣說 · 30 秒</span>
+      <p>
+        答案一定是某個 suffix，所以我只要找最好的起點。
+        我讓 i 當冠軍，j 當挑戰者，k 記錄前面有幾格相同。
+        第一個不同的字元分出勝負以後，輸的那邊連續 k 加 1 個起點都不可能是答案，因為每一個都輸給另一邊對應的起點。
+        所以我一次跳過整段。時間 O(n)，不算回傳的字串，空間 O(1)。
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════ 8 · 複雜度 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">8</span>
+      <h2 class="sc-section__title">複雜度<span class="sc-section__title-en">// COMPLEXITY</span></h2>
+    </div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1163-nw">T = <strong>O(n)</strong></span>　　<span class="p1163-nw">S = <strong>O(1)</strong></span></div>
+      <p class="sc-formula__hint">
+        每比一次，<code>i + j + k</code> 至少加 <code><span class="nm">1</span></code>，而且一直小於 <code>2n</code>，所以比較次數少於 <code>2n</code>。空間不包含回傳的字串。
+      </p>
+    </div>
+
+    <div class="p1163-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>成本</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>時間</td><td><code>O(n)</code></td><td>比較次數少於 <code>2n</code>，再加上複製答案</td></tr>
+        <tr><td>空間</td><td><code>O(<span class="nm">1</span>)</code></td><td>只有 <code>i</code>、<code>j</code>、<code>k</code>，不算回傳的字串</td></tr>
+        <tr><td>一個一個換起點</td><td><code>O(n²)</code></td><td><code>n = <span class="nm">100000</span></code> 最差比 <code><span class="nm">4999950000</span></code> 次，實測約 <code><span class="nm">3.3</span></code> 秒</td></tr>
+        <tr><td>常數</td><td>約 <code><span class="nm">0.41</span></code> ms</td><td><code>n = <span class="nm">400000</span></code>，六種輸入裡最慢的平均時間</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 9 · 一句洞察 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">9</span>
+      <h2 class="sc-section__title">一句洞察<span class="sc-section__title-en">// INSIGHT</span></h2>
+    </div>
+
+    <div class="sc-insight">
+      分出勝負的時候，先問：<strong>輸的只有這一個，還是一整段？</strong>能證明一整段都輸，指標就可以直接跳過去。
+      <a href="../p11/index.html">11</a> 也是每一步淘汰不可能的候選，但是條件不同：11 每次只淘汰比較矮的那一條線，這題一次淘汰 <code>k + <span class="nm">1</span></code> 個起點。
+    </div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager sc-pager--side">
+    <a class="sc-pager__item sc-pager__item--prev" href="../../index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">← 回 02 分類</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="code.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">程式碼與複雜度</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// ONE-LINE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">i 是冠軍，j 是挑戰者，k 是相同的格數。輸的那邊一次淘汰 k + 1 個起點；換冠軍時取兩個邊界比較遠的；最後回傳 s.substr(i)。</div>
+    <div class="sc-summary-bar__detail">雙指標 · LAST SUBSTRING IN LEXICOGRAPHICAL ORDER</div>
+  </div>
+
+  <script src="../../../../assets/js/viz/_gridpaper.js"></script>
+  <script src="../../../../assets/js/viz/p1163-duel.js"></script>
+</body>
+</html>

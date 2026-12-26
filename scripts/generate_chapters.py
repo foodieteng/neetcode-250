@@ -367,6 +367,9 @@ RATING_NOTES = {
     '01': [
         ('p1001','Grid Illumination',                 'grid-illumination',                 'hard','done'),
     ],
+    '02': [
+        ('p1163','Last Substring in Lexicographical Order',              'last-substring-in-lexicographical-order',              'hard','done'),
+    ],
     '04': [
         ('p1106','Parsing A Boolean Expression',                 'parsing-a-boolean-expression',                 'hard','done'),
         ('p1130','Minimum Cost Tree From Leaf Values',           'minimum-cost-tree-from-leaf-values',           'med', 'done'),
