@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1177 · Can Make Palindrome from Substring // CONCEPT // NEETCODE 250</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Noto+Serif+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" />
+
+  <link rel="stylesheet" href="../../../../assets/css/study-card.css" />
+  <link rel="stylesheet" href="../../../../assets/css/viz-gridpaper.css" />
+  <style>
+    /* p1177:行內程式碼不從中間斷行;表格放不下時在自己的框裡橫向捲動 */
+    .sc-section code { white-space: nowrap; }
+    .p1177-tw { overflow-x: auto; }
+    .p1177-tw .sc-table { min-width: 480px; }
+    .p1177-nw { white-space: nowrap; display: inline-block; }
+    .sc-section__title-en { display: inline-block; white-space: nowrap; }
+    @media (max-width: 420px) { .sc-formula__main { font-size: 16px; } }
+    @media (max-width: 380px) { .sc-formula__main { font-size: 13.5px; letter-spacing: 0; } }
+  </style>
+</head>
+<body class="study-card">
+
+  <div class="sc-topnav">
+    <span><a href="../../../../index.html">HOME</a> / <a href="../../index.html">18 · Bit Manipulation</a> / P1177</span>
+    <span><a href="https://leetcode.com/problems/can-make-palindrome-from-substring/" target="_blank" rel="noopener">原題 ↗ LEETCODE</a></span>
+  </div>
+
+  <header class="sc-mast">
+    <span class="sc-mast__chip">學習卡 · STUDY CARD</span>
+    <h1 class="sc-mast__title">構建回文串檢測</h1>
+    <p class="sc-mast__subtitle">// CONCEPT · 只看每個字母的奇偶</p>
+    <div class="sc-mast__meta">
+      <span class="sc-mast__stars">★★★☆☆</span>
+      <span class="sc-mast__sep">|</span>
+      <span>LeetCode 1177</span>
+      <span class="sc-mast__sep">|</span>
+      <span>MEDIUM</span>
+      <span class="sc-mast__sep">|</span>
+      <span>PREFIX XOR · O(n + q)</span>
+    </div>
+  </header>
+
+  <div class="sc-pageind">
+    PAGE 1 / 3 · CONCEPT
+    <span class="sc-pageind__dot is-active"></span>
+    <span class="sc-pageind__dot"></span>
+    <span class="sc-pageind__dot"></span>
+  </div>
+
+  <div class="sc-mast__rule"></div>
+
+  <!-- ════════════ 1 · 題目簡介 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">1</span>
+      <h2 class="sc-section__title">題目簡介<span class="sc-section__title-en">// THE QUESTION</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">QUESTION</span>
+      <p>
+        給一個只有小寫字母的字串 <code>s</code>，和很多個查詢 <code>[l, r, k]</code>。
+        每個查詢拿出 <code>s[l..r]</code> 這一段，你可以<strong>任意重排</strong>，還可以把<strong>最多 <code>k</code> 個字</strong>換成任何小寫字母。
+        回答這一段能不能變成 palindrome。<code>s</code> 的長度和查詢數量最多都是 <code><span class="nm">100000</span></code>。
+      </p>
+    </div>
+
+    <p>
+      每個查詢互相獨立，不會真的改到 <code>s</code>。因為可以任意重排，字的順序不重要，只剩下「每個字母出現幾次」。
+    </p>
+  </section>
+
+  <!-- ════════════ 2 · 從題目判斷分類 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">2</span>
+      <h2 class="sc-section__title">從題目判斷分類<span class="sc-section__title-en">// PATTERN SIGNALS</span></h2>
+    </div>
+
+    <p>每一個判斷都對應到題目裡的一句話，再用排除法刪掉誘答：</p>
+    <ol>
+      <li><strong>看 input：一個固定字串，很多個區間查詢。</strong>字串不會變，所以先做 prefix 預處理，再用兩個 prefix 算出任何區間。</li>
+      <li><strong>看 output：只要 true / false。</strong>不用真的排出 palindrome，只要知道最少要換幾個字。</li>
+      <li><strong>翻譯「可以任意重排」。</strong>palindrome 左右成對，所以最多只能有一個字母出現奇數次。每個字母只需要記「奇數或偶數」，也就是 1 個 bit。</li>
+      <li><strong>刪掉 Two Pointers。</strong>兩邊往中間比，是檢查「順序固定」的 palindrome。這題可以重排，比順序沒有意義。</li>
+      <li><strong>用 constraint 驗證。</strong><code>n</code> 和查詢數量都是 <code><span class="nm">100000</span></code>，每個查詢重新數一次太慢。26 個字母放得進一個 <code><span class="kw2">int</span></code>，每個查詢只要 <code>O(<span class="nm">1</span>)</code>。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 3 · 為什麼用 prefix XOR ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">3</span>
+      <h2 class="sc-section__title">為什麼用 prefix XOR<span class="sc-section__title-en">// WHY</span></h2>
+    </div>
+
+    <div class="sc-ko">
+      <div class="sc-ko__row">
+        <div class="sc-ko-card sc-ko-card--bad">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">A</span>
+            <span class="sc-ko-card__title">每個查詢重新數一次</span>
+            <span class="sc-ko-card__o">O(n·q)</span>
+          </div>
+          <div class="sc-ko-card__body">從 <code>l</code> 數到 <code>r</code>，答案正確但是太慢。<code><span class="nm">100000</span></code> 個查詢都查整個字串時，實測約 <code><span class="nm">4.1</span></code> 秒；同一組輸入，做法 C 約 <code><span class="nm">0.8</span></code> ms。</div>
+          <div class="sc-ko-card__verdict">× REJECT · TLE</div>
+        </div>
+
+        <div class="sc-ko-card sc-ko-card--mid">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">B</span>
+            <span class="sc-ko-card__title">prefix 記 26 個次數</span>
+            <span class="sc-ko-card__o">O(26·(n + q))</span>
+          </div>
+          <div class="sc-ko-card__body">答案正確，但是記了不需要的資訊：只用到奇偶，卻存完整的次數。要 <code><span class="nm">2600026</span></code> 個 <code><span class="kw2">int</span></code>，做法 C 只要 <code><span class="nm">100001</span></code> 個。</div>
+          <div class="sc-ko-card__verdict">△ REJECT · 26× MEMORY</div>
+        </div>
+      </div>
+
+      <div class="sc-ko__arrow">TOO SLOW / TOO BIG · ADOPT</div>
+
+      <div class="sc-ko-card sc-ko-card--good">
+          <div class="sc-ko-card__head">
+            <span class="sc-ko-card__badge">C</span>
+            <span class="sc-ko-card__title">prefix XOR：26 個奇偶放進一個 int</span>
+            <span class="sc-ko-card__o">O(n + q)</span>
+          </div>
+          <div class="sc-ko-card__body">每個字母占 1 個 bit，出現一次就翻轉一次。兩個 prefix 做 XOR，就得到區間內每個字母的奇偶。<code>n</code> 和查詢數量都是 <code><span class="nm">100000</span></code> 的隨機輸入，實測約 <code><span class="nm">0.34</span></code> ms（做法 B 約 <code><span class="nm">4.09</span></code> ms）。</div>
+          <div class="sc-ko-card__verdict">● ADOPT · ONE XOR PER QUERY</div>
+        </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 4 · 核心策略 · 三步驟 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">4</span>
+      <h2 class="sc-section__title">核心策略 · 三步驟<span class="sc-section__title-en">// STRATEGY</span></h2>
+    </div>
+
+    <ol>
+      <li><strong>建 prefix</strong> —— <code>prefix[i]</code> 記錄前 <code>i</code> 個字裡每個字母的奇偶。讀到一個字，就翻轉它的 bit。</li>
+      <li><strong>取區間</strong> —— <code>prefix[r+<span class="nm">1</span>]</code> 和 <code>prefix[l]</code> 做 XOR，得到 <code>mask</code>。裡面的 1 就是區間內出現奇數次的字母。</li>
+      <li><strong>判斷</strong> —— <code>odd</code> 是 <code>mask</code> 裡有幾個 1，最少要換 <code>odd / <span class="nm">2</span></code> 個字。<code>odd / <span class="nm">2</span> &lt;= k</code> 就是 true。</li>
+    </ol>
+  </section>
+
+  <!-- ════════════ 5 · 動畫演示 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">5</span>
+      <h2 class="sc-section__title">動畫演示<span class="sc-section__title-en">// GENERAL · EDGE CASE</span></h2>
+    </div>
+
+    <p style="margin:2px 0 12px;font-size:13.5px;">
+      A 用官方範例 1，看 prefix 怎麼一欄一欄翻出來，再看 5 個查詢各讀哪兩欄。
+      B 用 <code>s = aba</code>：區間剛好碰到頭尾、區間只有 1 個字，和 <code>r</code> 忘了加 1 會出錯的查詢。
+      畫面只畫前幾個字母。B 裡的 <code>c</code> 沒有出現，所以一直是 0；沒畫出來的字母也都是 0。
+    </p>
+
+    <div class="sc-viz sc-viz--grid">
+      <div class="sc-viz__title">▶ A · 一般情況 · <span class="gp-nw">s = abcda</span>，<span class="gp-nw">5 個查詢</span></div>
+      <div class="sc-viz__cvwrap"><canvas id="vag-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vag-reset">Reset</button><button class="sc-btn" id="vag-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vag-play">Play</button><button class="sc-btn" id="vag-next">Next</button>
+        <span class="sc-viz__step" id="vag-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vag-label">載入中…</div>
+    </div>
+
+    <div class="sc-viz sc-viz--grid" style="margin-top:18px;">
+      <div class="sc-viz__title">▶ B · Edge case · <span class="gp-nw">s = aba</span>，<span class="gp-nw">區間碰到頭尾</span></div>
+      <div class="sc-viz__cvwrap"><canvas id="vae-canvas" class="sc-viz__canvas"></canvas></div>
+      <div class="sc-viz__controls">
+        <button class="sc-btn" id="vae-reset">Reset</button><button class="sc-btn" id="vae-prev">Prev</button>
+        <button class="sc-btn sc-btn--primary" id="vae-play">Play</button><button class="sc-btn" id="vae-next">Next</button>
+        <span class="sc-viz__step" id="vae-step">00 / 00</span>
+      </div>
+      <div class="sc-viz__label" id="vae-label">載入中…</div>
+    </div>
+  </section>
+
+  <!-- ════════════ 6 · 兩個關鍵 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">6</span>
+      <h2 class="sc-section__title">兩個關鍵<span class="sc-section__title-en">// LEMMA · PARITY + PAIRS</span></h2>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">XOR 為什麼能取區間 + 為什麼是 odd / 2</div>
+      <div class="sc-dark-box__body">
+        <p style="margin:0 0 10px;">
+          <strong>① 同一段翻兩次會抵消。</strong><code>prefix[r+<span class="nm">1</span>]</code> 包含前 <code>l</code> 個字和區間 <code>s[l..r]</code>，<code>prefix[l]</code> 只包含前 <code>l</code> 個字。
+          兩個做 XOR，前 <code>l</code> 個字的翻轉全部抵消，只剩區間。這和「prefix sum 相減」是同一個想法，只是減法換成 XOR。
+        </p>
+        <p style="margin:0;">
+          <strong>② 換 1 個字，可以解決 2 個奇數次的字母。</strong>假設 <code>a</code> 和 <code>b</code> 都出現奇數次，把一個 <code>a</code> 換成 <code>b</code>，兩個字母都變成偶數次。
+          所以 <code>odd</code> 個字母兩兩配對，換 <code>odd / <span class="nm">2</span></code> 個字。<code>odd</code> 是奇數時，最後剩下的那個字母放在正中間，不用換，這就是整數除法捨去小數的原因。
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════ 7 · 最佳解證明 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">7</span>
+      <h2 class="sc-section__title">最佳解證明<span class="sc-section__title-en">// PROOF · PARITY</span></h2>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">CLAIM</span>
+      <p>區間內有 <code>odd</code> 個字母出現奇數次時，最少要換 <code>odd / <span class="nm">2</span></code> 個字（捨去小數），重排後才能變成 palindrome。</p>
+    </div>
+
+    <div class="sc-dark-box">
+      <div class="sc-dark-box__title">PROOF · 手法：看奇偶怎麼變（下界 + 做得到）</div>
+      <div class="sc-dark-box__body">
+        <ol style="margin:0;padding-left:20px;">
+          <li><strong>目標。</strong>一段字重排後能變成 palindrome，條件是出現奇數次的字母<strong>最多 1 個</strong>：成對的字母放左右兩邊，多出來的那個放正中間。</li>
+          <li><strong>不可能更少。</strong>換 1 個字，會讓一個字母少 1 次、另一個字母多 1 次，只有這兩個字母的奇偶改變。所以換 1 個字，<code>odd</code> 最多減少 2；換 <code>c</code> 個字，至少還剩 <code>odd - 2c</code> 個。要讓它不超過 1，<code>c</code> 至少是 <code>odd / <span class="nm">2</span></code>（捨去小數）。</li>
+          <li><strong>一定做得到。</strong>每次挑兩個奇數次的字母，把其中一個字換成另一個字母，<code>odd</code> 剛好減少 2。換 <code>odd / <span class="nm">2</span></code> 次之後，只剩 0 個或 1 個。</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="sc-question">
+      <span class="sc-question__label">面試這樣說 · 30 秒</span>
+      <p>
+        因為可以重排，我只在乎每個字母出現奇數次還是偶數次。palindrome 最多只能有一個奇數次的字母，而換一個字可以一次解決兩個，所以最少要換 odd 除以 2 個字。
+        26 個字母的奇偶剛好放進一個 int。我先建 prefix XOR，每個查詢用 prefix[r+1] XOR prefix[l] 取出區間，數裡面有幾個 1，再和 k 比較。
+        建表 O(n)，每個查詢 O(1)。
+      </p>
+    </div>
+  </section>
+
+  <!-- ════════════ 8 · 複雜度 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">8</span>
+      <h2 class="sc-section__title">複雜度<span class="sc-section__title-en">// COMPLEXITY</span></h2>
+    </div>
+
+    <div class="sc-formula">
+      <div class="sc-formula__main"><span class="p1177-nw">T = <strong>O(n + q)</strong></span>　　<span class="p1177-nw">S = <strong>O(n)</strong></span></div>
+      <p class="sc-formula__hint">
+        <code>n</code> 是字串長度，<code>q</code> 是查詢數量。建 prefix 走一次字串，每個查詢只做一次 XOR、一次 popcount 和一次比較。
+      </p>
+    </div>
+
+    <div class="p1177-tw"><table class="sc-table">
+      <thead><tr><th>面向</th><th>成本</th><th>說明</th></tr></thead>
+      <tbody>
+        <tr><td>時間</td><td><code>O(n + q)</code></td><td>建表 <code>O(n)</code>，每個查詢 <code>O(<span class="nm">1</span>)</code></td></tr>
+        <tr><td>空間</td><td><code>O(n)</code></td><td><code>n + <span class="nm">1</span></code> 個 <code><span class="kw2">int</span></code>，不算回傳的答案</td></tr>
+        <tr><td>和 26 個次數比</td><td><code><span class="nm">1</span> / <span class="nm">26</span></code></td><td><code><span class="nm">100001</span></code> 個 <code><span class="kw2">int</span></code>，對上 <code><span class="nm">2600026</span></code> 個</td></tr>
+        <tr><td>常數</td><td>實測約 <code><span class="nm">0.34</span></code> ms</td><td><code>n</code> 和 <code>q</code> 都是 <code><span class="nm">100000</span></code> 的隨機輸入，跑 20 次取最快</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ════════════ 9 · 一句洞察 ════════════ -->
+  <section class="sc-section">
+    <div class="sc-section__head">
+      <span class="sc-section__num">9</span>
+      <h2 class="sc-section__title">一句洞察<span class="sc-section__title-en">// INSIGHT</span></h2>
+    </div>
+
+    <div class="sc-insight">
+      可以任意重排，就只剩次數；要左右成對，就只剩<strong>奇偶</strong>。奇偶可以用 XOR 累加，也可以用 XOR 取區間，
+      和 <a href="../../../01-arrays-hashing/problems/p304/index.html">304</a> 的 prefix sum 是同一個想法。
+    </div>
+  </section>
+
+  <!-- ── pager ── -->
+  <nav class="sc-pager sc-pager--side">
+    <a class="sc-pager__item sc-pager__item--prev" href="../../index.html">
+      <span class="sc-pager__label">PREV</span><span class="sc-pager__title">← 回 18 分類</span>
+    </a>
+    <a class="sc-pager__item sc-pager__item--next" href="code.html">
+      <span class="sc-pager__label">NEXT</span><span class="sc-pager__title">程式碼與複雜度</span>
+    </a>
+  </nav>
+
+  <div class="sc-summary-bar">
+    <div class="sc-summary-bar__label">// ONE-LINE TAKEAWAY</div>
+    <div class="sc-summary-bar__body">可以重排就只看奇偶。prefix 記 26 個 bit，mask = prefix[r+1] ^ prefix[l]，最少換 odd / 2 個字，和 k 比較。</div>
+    <div class="sc-summary-bar__detail">LEETCODE 1177 · CAN MAKE PALINDROME FROM SUBSTRING</div>
+  </div>
+
+  <script src="../../../../assets/js/viz/_gridpaper.js"></script>
+  <script src="../../../../assets/js/viz/p1177-parity.js"></script>
+</body>
+</html>

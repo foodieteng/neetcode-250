@@ -399,6 +399,9 @@ RATING_NOTES = {
         ('p1073','Adding Two Negabinary Numbers',                 'adding-two-negabinary-numbers',                 'med', 'done'),
         ('p1131','Maximum of Absolute Value Expression',          'maximum-of-absolute-value-expression',          'med', 'done'),
     ],
+    '18': [
+        ('p1177','Can Make Palindrome from Substring',            'can-make-palindrome-from-substring',            'med', 'done'),
+    ],
 }
 
 DIFF_NAMES = {'easy': 'Easy', 'med': 'Medium', 'hard': 'Hard'}
