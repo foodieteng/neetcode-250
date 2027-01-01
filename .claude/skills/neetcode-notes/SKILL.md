@@ -458,11 +458,12 @@ Pager: PREV → `index.html` / NEXT → `review.html`.
 - 每題(或每組填空)後面放 `<details class="ep-ans"><summary>解答與說明</summary><div class="ep-ans__body">…</div></details>`;交卷前隱藏,交卷後全部展開。解答第一句是粗體(紅)答案,接著理由;除錯題要附最小反例和 A2 的「失敗筆數 / 總組數」。
 - 填空 `data-ans` 用 `|` 列可接受的寫法(比對前去空白、轉小寫、全形轉半形、× → *);開放寫法用 `data-re`,並用 `data-show` 給批改時顯示的正解。
 - `<div class="ep-note">` 說明「自動批改 80 分,問答題 20 分自評」;`.ep-foot` 放 `.ep-err`、`.ep-btn--redo`「重寫一次」、`.ep-btn--sub`「交卷 ↗」。
+- **沒寫完也能交卷(使用者 2027-01-01 決定):** 選擇題或填空有沒作答的,按「交卷」會跳出確認視窗,列出沒作答的題號。按「確認交卷」就直接批改並展開全部解答,沒作答的算 0 分(選擇題標「未作答，正解 X」,填空直接顯示 ✗ 和正解);按「回去作答」會跳到第一個沒作答的地方。全部作答時不跳視窗,直接批改。視窗由共用的 `exam-paper.js` 產生,**每題的 HTML 不用寫任何東西**;不要改回「沒寫完就擋住不給交」。問答題是自評,空白不算沒作答。
 - **動畫觀察題** · `.ep-viz` 虛線圓角卡:`.ep-viz__ttl` → `.ep-viz__cvwrap > canvas#ep-viz-canvas` → `.ep-viz__ctl`(`#ep-viz-reset/prev/play/next` + `#ep-viz-step`)→ `#ep-viz-label`。JS 寫在 `assets/js/viz/<pid>-exam.js`,**用 `_gridpaper.js` 的 GP 工具**(手寫字、圓角格子、紅底線小標題),canvas 透明疊在白底上;邏輯寬 500,依寬度等比縮放(手機 `min-width:460px` 橫向捲動,照 P739;HTML 裡的 canvas **不要**加 `style="min-width:0"` —— 只有 JS 自己寫了窄版排版的題目才能加,例如 P1001。審查時這是預期行為,不算問題)。配色:目前處理 紅(`redBg` + 紅粗框)、在資料結構裡 藍(`blueBg`/`blue`)、這一步剛填入 黃(`marker`)、還沒填 虛線 + `·`。說明區第一行 `.cue`(紅底線),結果用 `<mark>`。steps[] 由 JS 跑使用者的解法產生,範例和 PHASE A 的 Trace 相同。
 - Scripts at the end of `<body>`:`_gridpaper.js` → `<pid>-exam.js` → `exam-paper.js`。`<head>` 的 Google Fonts 要加 `LXGW+WenKai+TC:wght@400;700`,並在 `study-card.css` 之後載入 `exam-paper.css`。
 - **考卷動畫和程式碼的三個固定寫法(`qa_measure.py` 會量):** ① `fit()` 裡呼叫 `GP.lockLabel(lab, steps.map(…))`,說明區高度才不會每步跳動;② `.ep-code` 最長的一行在 940px 不可以要橫向捲動(約 70 個字元以內,太長就用 `const auto&` 之類的寫法改短);③ 行號 `<i>N</i>` 是固定寬度,**兩位數行號後面的縮排空格不要少打**,每行縮排都是 4 的倍數。圖例說的顏色要和每一步真的標的格子一致(例:「綠 = 答案從這裡來」就只能標真正被取用的那個值)。
 - 選項有任何一個超過約 8 個字元就用 `.ep-opts two`;放正解超過 5 個字元的短填空格加 `style="width:84px;"`。
-- PHASE D:review 頁要拍兩次 —— 交卷前(動畫按 Next 幾步)和**故意答錯幾題後交卷**(檢查 ✓/✗、得分、展開的解答)。
+- PHASE D:review 頁要拍兩次 —— 交卷前(動畫按 Next 幾步)和**故意答錯幾題後交卷**(檢查 ✓/✗、得分、展開的解答)。改到 `exam-paper.js` / `exam-paper.css` 時,還要測「留空交卷」:確認視窗、確認交卷、回去作答三條路都要走過。
 
 Pager: PREV → `code.html` / NEXT → `../../index.html` ("↑ 回 <NN> 分類").
 
